@@ -1,0 +1,57 @@
+// Business rules for bookings. Kept free of Express so they are easy to unit test.
+// Times are local campus time strings: "YYYY-MM-DDTHH:MM" (compared lexically).
+
+const TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const OPEN_HOUR = 8; // 08:00
+const CLOSE_HOUR = 22; // 22:00
+const MAX_HOURS = 4;
+
+function toMinutes(t) {
+  const [h, m] = t.slice(11).split(':').map(Number);
+  return h * 60 + m;
+}
+
+function nowLocal(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`;
+}
+
+/** Returns an error message, or null if the slot is valid. */
+function validateSlot(start, end, now = nowLocal()) {
+  if (!TIME_RE.test(start || '') || !TIME_RE.test(end || '')) {
+    return 'Start and end must be in YYYY-MM-DDTHH:MM format';
+  }
+  if (start.slice(0, 10) !== end.slice(0, 10)) return 'A booking must start and end on the same day';
+  if (end <= start) return 'End time must be after start time';
+  if (start < now) return 'You cannot book a time in the past';
+
+  const s = toMinutes(start);
+  const e = toMinutes(end);
+  if (s < OPEN_HOUR * 60 || e > CLOSE_HOUR * 60) {
+    return `Rooms can only be booked between ${OPEN_HOUR}:00 and ${CLOSE_HOUR}:00`;
+  }
+  if (e - s > MAX_HOURS * 60) return `A booking cannot be longer than ${MAX_HOURS} hours`;
+  if (s % 30 !== 0 || e % 30 !== 0) return 'Bookings must start and end on the hour or half hour';
+  return null;
+}
+
+/** Halls need admin approval; everything else is confirmed instantly. */
+function initialStatus(room, user) {
+  if (user.role === 'admin') return 'approved';
+  return room.type === 'hall' ? 'pending' : 'approved';
+}
+
+/** Active bookings (pending or approved) in the room that overlap [start, end). */
+function findConflicts(db, roomId, start, end, excludeId = 0) {
+  return db
+    .prepare(
+      `SELECT id, start_time, end_time, status FROM bookings
+       WHERE room_id = ? AND id != ? AND status IN ('pending', 'approved')
+         AND start_time < ? AND end_time > ?`
+    )
+    .all(roomId, excludeId, end, start);
+}
+
+module.exports = { validateSlot, initialStatus, findConflicts, nowLocal, TIME_RE };
