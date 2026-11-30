@@ -18,5 +18,8 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3"
   },
-  "private": true
+  "private": true,
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
+  }
 }
