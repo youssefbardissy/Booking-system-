@@ -1,0 +1,116 @@
+# Nile Rooms
+
+A room booking system for Nile University. Students and staff find a free classroom, lab, meeting room or hall, book it in a few clicks, and manage their bookings. Admins manage rooms and approve hall requests.
+
+**Team:** Youssef Bardissy (lead) · Ahmed Tamer · Omar Afifi · Youssef Sameh
+
+## Features (Phase 1)
+
+| Area | What it does |
+|---|---|
+| Accounts | Register, sign in (JWT), roles: `student`, `staff`, `admin` |
+| Find a room | Filter by date/time, building, type and minimum seats; each room shows **Free / Taken** for the chosen slot |
+| Room page | Day timeline of existing bookings + booking form |
+| Booking rules | 08:00–22:00 only, 30-minute steps, max 4 hours, no past times, attendees ≤ capacity, **no overlapping bookings** (checked inside a DB transaction) |
+| Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
+| My bookings | Upcoming and past bookings, cancel upcoming ones |
+| Admin | Stats, pending requests, add/edit/disable rooms, cancel any booking |
+
+## Tech stack
+
+- **Client:** React 19 + Vite + React Router
+- **Server:** Node.js + Express 5
+- **Database:** SQLite (`better-sqlite3`)
+- **Auth:** bcrypt password hashing + JSON Web Tokens
+
+```
+Booking-system-/
+├── client/                 React app (Vite)
+│   └── src/
+│       ├── pages/          Login, Register, Rooms, RoomDetail, MyBookings, Admin
+│       ├── components/     BookingForm, StatusBadge
+│       ├── api.js          fetch wrapper + date helpers
+│       └── auth.jsx        auth context
+└── server/                 Express API
+    └── src/
+        ├── routes/         auth, rooms, bookings
+        ├── services/       bookingRules.js (validation + conflict detection)
+        ├── middleware/     auth.js (JWT, role checks)
+        ├── db.js           schema
+        ├── seed.js         demo users + rooms
+        ├── app.js          Express app (exported for tests)
+        └── index.js        entry point
+```
+
+## Run it locally
+
+Requires Node.js 20+.
+
+```bash
+# 1. install
+npm run install:all
+
+# 2. start API (port 4000) and client (port 5173) in two terminals
+npm run dev:server
+npm run dev:client
+```
+
+Open http://localhost:5173. The database is created and seeded on first start.
+
+| Demo account | Password | Role |
+|---|---|---|
+| student@nu.edu.eg | student123 | student |
+| staff@nu.edu.eg | staff123 | staff |
+| admin@nu.edu.eg | admin123 | admin |
+
+To run as a single app (API serves the built client): `npm run build && npm start`, then open http://localhost:4000.
+
+### Environment variables (server)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `4000` | API port |
+| `DB_PATH` | `server/data/nilerooms.db` | SQLite file (`:memory:` for tests) |
+| `JWT_SECRET` | dev value | **Set a real secret in production** |
+| `TZ` | system | Set to `Africa/Cairo` so "past time" checks use campus time |
+
+## API
+
+All routes except register/login need `Authorization: Bearer <token>`.
+
+| Method | Route | Who | Description |
+|---|---|---|---|
+| POST | `/api/auth/register` | anyone | Create student account |
+| POST | `/api/auth/login` | anyone | Returns `{ token, user }` |
+| GET | `/api/auth/me` | signed in | Current user |
+| GET | `/api/rooms` | signed in | List rooms. Query: `building`, `type`, `minCapacity`, `start`, `end` (adds `available`) |
+| GET | `/api/rooms/buildings` | signed in | Distinct buildings |
+| GET | `/api/rooms/:id` | signed in | One room |
+| GET | `/api/rooms/:id/schedule?date=YYYY-MM-DD` | signed in | Bookings that day |
+| POST / PUT / DELETE | `/api/rooms[/:id]` | admin | Create / update / disable room |
+| GET | `/api/bookings/mine` | signed in | My bookings |
+| POST | `/api/bookings` | signed in | `{ roomId, title, attendees, start, end }` (times `YYYY-MM-DDTHH:MM`) |
+| PATCH | `/api/bookings/:id/cancel` | owner / admin | Cancel |
+| GET | `/api/bookings?status=` | admin | All bookings |
+| PATCH | `/api/bookings/:id/status` | admin | `{ status: "approved" \| "rejected" }` for pending |
+| GET | `/api/bookings/stats/summary` | admin | Dashboard numbers |
+
+Errors always return `{ "error": "message" }` with a matching HTTP status (400 validation, 401 auth, 403 role, 404, 409 conflict).
+
+## Data model
+
+```
+users     (id, name, email UNIQUE, password_hash, role, created_at)
+rooms     (id, name UNIQUE, building, capacity, type, equipment, is_active)
+bookings  (id, room_id → rooms, user_id → users, title, attendees,
+           start_time, end_time, status, created_at)
+```
+
+Two bookings conflict when they are in the same room, both `pending`/`approved`, and `a.start < b.end AND a.end > b.start`.
+
+## Roadmap
+
+- **Phase 1:** working demo + GitHub workflow ✅
+- **Phase 2:** automated tests (unit + API), UML diagrams, CI/CD with GitHub Actions, deployment
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how we work on GitHub.
