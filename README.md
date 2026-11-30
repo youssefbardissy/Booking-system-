@@ -44,7 +44,7 @@ Booking-system-/
 
 ## Run it locally
 
-Requires Node.js 20+.
+Requires Node.js 22+ (the `better-sqlite3` package has no prebuilt binaries for older versions; on Node 20 the install fails asking for Visual Studio). Check with `node -v`.
 
 ```bash
 # 1. install
