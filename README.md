@@ -81,7 +81,7 @@ To run as a single app (API serves the built client): `npm run build && npm star
 npm test
 ```
 
-69 server tests run with Node's built-in runner and Supertest, each test file on its own in-memory database. No server needs to be running. They cover the booking rules (`server/test/booking-rules.test.js`), the test setup itself, and regression tests for fixed bugs. See [server/test/README.md](server/test/README.md) to write one.
+The server tests run with Node's built-in runner and Supertest, each test file on its own in-memory database. No server needs to be running. They cover the booking rules (`server/test/booking-rules.test.js`), the auth secret, the test setup itself, and regression tests for fixed bugs. See [server/test/README.md](server/test/README.md) to write one.
 
 ## API
 
