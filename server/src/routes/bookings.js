@@ -1,6 +1,12 @@
 const express = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { validateSlot, initialStatus, findConflicts, nowLocal } = require('../services/bookingRules');
+const {
+  validateSlot,
+  validateAttendees,
+  initialStatus,
+  findConflicts,
+  nowLocal,
+} = require('../services/bookingRules');
 
 const SELECT = `
   SELECT b.*, r.name AS room_name, r.building, u.name AS user_name, u.email AS user_email
@@ -39,7 +45,6 @@ module.exports = function bookingRoutes(db) {
 
   router.post('/', (req, res) => {
     const { roomId, title, start, end } = req.body || {};
-    const attendees = Number(req.body?.attendees || 1);
     if (!roomId || !title || !String(title).trim()) {
       return res.status(400).json({ error: 'Room and title are required' });
     }
@@ -48,12 +53,8 @@ module.exports = function bookingRoutes(db) {
 
     const room = db.prepare('SELECT * FROM rooms WHERE id = ? AND is_active = 1').get(roomId);
     if (!room) return res.status(404).json({ error: 'Room not found' });
-    if (!Number.isInteger(attendees) || attendees < 1) {
-      return res.status(400).json({ error: 'Attendees must be at least 1' });
-    }
-    if (attendees > room.capacity) {
-      return res.status(400).json({ error: `${room.name} only fits ${room.capacity} people` });
-    }
+    const { value: attendees, error: attendeesError } = validateAttendees(req.body.attendees, room);
+    if (attendeesError) return res.status(400).json({ error: attendeesError });
 
     // Check + insert inside one transaction so two requests can't double-book.
     const create = db.transaction(() => {
