@@ -4,7 +4,7 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateSlot } = require('../src/services/bookingRules');
+const { validateSlot, initialStatus, nowLocal, TIME_RE } = require('../src/services/bookingRules');
 
 const NOW = '2026-12-01T09:00';
 const DAY = '2026-12-20';
@@ -117,5 +117,36 @@ describe('validateSlot: length and past times', () => {
 
   test('uses the real clock when no time is passed in', () => {
     assert.equal(validateSlot('2000-01-03T10:00', '2000-01-03T11:00'), 'You cannot book a time in the past');
+  });
+});
+
+describe('initialStatus', () => {
+  const room = (type) => ({ type });
+  const user = (role) => ({ role });
+
+  for (const role of ['student', 'staff']) {
+    test(`a ${role}'s hall booking starts as pending`, () => {
+      assert.equal(initialStatus(room('hall'), user(role)), 'pending');
+    });
+  }
+
+  for (const type of ['classroom', 'lab', 'meeting']) {
+    test(`a ${type} booking is approved straight away`, () => {
+      assert.equal(initialStatus(room(type), user('student')), 'approved');
+    });
+  }
+
+  test("an admin's hall booking skips approval", () => {
+    assert.equal(initialStatus(room('hall'), user('admin')), 'approved');
+  });
+});
+
+describe('nowLocal', () => {
+  test('formats a date as local YYYY-MM-DDTHH:MM', () => {
+    assert.equal(nowLocal(new Date(2026, 0, 5, 7, 3)), '2026-01-05T07:03');
+  });
+
+  test('produces a string that matches TIME_RE', () => {
+    assert.match(nowLocal(), TIME_RE);
   });
 });
