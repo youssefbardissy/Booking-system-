@@ -66,3 +66,11 @@ test('registration rejects malformed emails', async (t) => {
     await register({ ...account, email }).expect(400, { error: 'Invalid email' });
   }
 });
+
+test('a five-character password is rejected without reserving the email', async (t) => {
+  const { register } = registration(t);
+  await register({ ...account, password: 'abc12' }).expect(400, {
+    error: 'Password must be at least 6 characters',
+  });
+  await register(account).expect(201);
+});
