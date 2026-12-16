@@ -28,3 +28,12 @@ test('self-registration always persists a student even if another role is reques
     assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(body.user.id).role, 'student');
   }
 });
+
+test('registration exposes only a token and the public profile', async (t) => {
+  const { register } = registration(t);
+  const { body } = await register(account).expect(201);
+  assert.deepEqual(Object.keys(body).sort(), ['token', 'user']);
+  assert.deepEqual(body.user, {
+    id: body.user.id, name: account.name, email: account.email, role: 'student',
+  });
+});
