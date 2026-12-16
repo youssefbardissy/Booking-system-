@@ -71,7 +71,8 @@ To run as a single app (API serves the built client): `npm run build && npm star
 |---|---|---|
 | `PORT` | `4000` | API port |
 | `DB_PATH` | `server/data/nilerooms.db` | SQLite file (`:memory:` for tests) |
-| `JWT_SECRET` | dev value | **Set a real secret in production** |
+| `JWT_SECRET` | dev value | **Required when `NODE_ENV=production`**: the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `NODE_ENV` | unset | Set to `production` on the deployed server |
 | `TZ` | system | Set to `Africa/Cairo` so "past time" checks use campus time |
 
 ## Tests

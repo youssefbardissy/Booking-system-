@@ -1,6 +1,20 @@
 const jwt = require('jsonwebtoken');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-only-secret-change-me';
+const DEV_SECRET = 'dev-only-secret-change-me';
+
+/**
+ * Picks the signing secret. In production a real JWT_SECRET is required:
+ * with the public dev value, anyone who reads the repo could forge an admin token.
+ */
+function resolveSecret(env = process.env) {
+  if (env.JWT_SECRET) return env.JWT_SECRET;
+  if (env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET must be set when NODE_ENV=production');
+  }
+  return DEV_SECRET;
+}
+
+const JWT_SECRET = resolveSecret();
 
 function signToken(user) {
   return jwt.sign({ id: user.id, role: user.role, name: user.name }, JWT_SECRET, {
@@ -29,4 +43,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { signToken, requireAuth, requireRole };
+module.exports = { signToken, requireAuth, requireRole, resolveSecret, DEV_SECRET };
