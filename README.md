@@ -119,7 +119,13 @@ Two bookings conflict when they are in the same room, both `pending`/`approved`,
 
 ## Diagrams
 
-[Database ER diagram](docs/uml/er-diagram.png) · [Editable source](docs/uml/er-diagram.drawio) · [Reading guide](docs/uml/README.md)
+| Diagram | Image | Source |
+|---|---|---|
+| Database (ER) | [er-diagram.png](docs/uml/er-diagram.png) | [er-diagram.drawio](docs/uml/er-diagram.drawio) |
+| Server classes | [class-diagram.png](docs/uml/class-diagram.png) | [class-diagram.mmd](docs/uml/class-diagram.mmd) |
+| Creating a booking (sequence) | [sequence-create-booking.png](docs/uml/sequence-create-booking.png) | [sequence-create-booking.mmd](docs/uml/sequence-create-booking.mmd) |
+
+Reading guides: [docs/uml/README.md](docs/uml/README.md) for the database, [docs/uml/server-design.md](docs/uml/server-design.md) for the class and sequence diagrams.
 
 ## Roadmap
 
