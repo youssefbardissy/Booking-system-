@@ -82,3 +82,15 @@ test('a six-character password can register and sign in', async (t) => {
   const login = await api.post('/api/auth/login').send(credentials).expect(200);
   assert.equal(login.body.user.id, created.body.user.id);
 });
+
+test('a duplicate registration cannot overwrite an existing account', async (t) => {
+  const { api, register } = registration(t);
+  const created = await register(account).expect(201);
+  await register({ ...account, name: 'Replacement', password: 'changed123' }).expect(409, {
+    error: 'An account with this email already exists',
+  });
+  const login = await api.post('/api/auth/login').send({
+    email: account.email, password: account.password,
+  }).expect(200);
+  assert.deepEqual(login.body.user, created.body.user);
+});
