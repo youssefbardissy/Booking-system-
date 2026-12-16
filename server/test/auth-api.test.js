@@ -19,3 +19,12 @@ test('registration returns a session for the newly created user', async (t) => {
   const me = await api.get('/api/auth/me').set('Authorization', bearer(body.token)).expect(200);
   assert.deepEqual(me.body.user, body.user);
 });
+
+test('self-registration always persists a student even if another role is requested', async (t) => {
+  const { db, register } = registration(t);
+  for (const role of ['staff', 'admin']) {
+    const { body } = await register({ ...account, email: role + '@example.test', role }).expect(201);
+    assert.equal(body.user.role, 'student');
+    assert.equal(db.prepare('SELECT role FROM users WHERE id = ?').get(body.user.id).role, 'student');
+  }
+});
