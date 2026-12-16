@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {
   validateSlot,
   validateAttendees,
+  checkCancel,
   initialStatus,
   nowLocal,
   TIME_RE,
@@ -301,4 +302,55 @@ describe('validateAttendees', () => {
       assert.deepEqual(validateAttendees(raw, room), { error: INVALID });
     });
   }
+});
+
+describe('checkCancel', () => {
+  const NOW_C = '2026-12-10T12:00';
+  const owner = { id: 3, role: 'student' };
+  const stranger = { id: 2, role: 'staff' };
+  const admin = { id: 1, role: 'admin' };
+  const booking = (over = {}) => ({ user_id: 3, status: 'approved', start_time: '2026-12-11T10:00', ...over });
+
+  test('the owner can cancel an upcoming approved booking', () => {
+    assert.equal(checkCancel(booking(), owner, NOW_C), null);
+  });
+
+  test('the owner can cancel a pending hall request', () => {
+    assert.equal(checkCancel(booking({ status: 'pending' }), owner, NOW_C), null);
+  });
+
+  test("an admin can cancel someone else's booking", () => {
+    assert.equal(checkCancel(booking(), admin, NOW_C), null);
+  });
+
+  test("another user cannot cancel it (403)", () => {
+    assert.deepEqual(checkCancel(booking(), stranger, NOW_C), {
+      status: 403,
+      error: 'You can only cancel your own bookings',
+    });
+  });
+
+  test('ownership is checked before status, so strangers learn nothing', () => {
+    assert.equal(checkCancel(booking({ status: 'cancelled' }), stranger, NOW_C).status, 403);
+  });
+
+  for (const status of ['cancelled', 'rejected']) {
+    test(`a ${status} booking cannot be cancelled again (400)`, () => {
+      assert.deepEqual(checkCancel(booking({ status }), owner, NOW_C), {
+        status: 400,
+        error: `Booking is already ${status}`,
+      });
+    });
+  }
+
+  test('a booking that already started cannot be cancelled (400)', () => {
+    assert.deepEqual(checkCancel(booking({ start_time: '2026-12-10T11:30' }), owner, NOW_C), {
+      status: 400,
+      error: 'Past bookings cannot be cancelled',
+    });
+  });
+
+  test('a booking starting this exact minute can still be cancelled', () => {
+    assert.equal(checkCancel(booking({ start_time: NOW_C }), owner, NOW_C), null);
+  });
 });

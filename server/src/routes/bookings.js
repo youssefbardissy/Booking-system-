@@ -3,6 +3,7 @@ const { requireAuth, requireRole } = require('../middleware/auth');
 const {
   validateSlot,
   validateAttendees,
+  checkCancel,
   initialStatus,
   findConflicts,
   nowLocal,
@@ -73,13 +74,8 @@ module.exports = function bookingRoutes(db) {
   router.patch('/:id/cancel', (req, res) => {
     const b = getBooking(req.params.id);
     if (!b) return res.status(404).json({ error: 'Booking not found' });
-    if (b.user_id !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'You can only cancel your own bookings' });
-    }
-    if (!['pending', 'approved'].includes(b.status)) {
-      return res.status(400).json({ error: `Booking is already ${b.status}` });
-    }
-    if (b.start_time < nowLocal()) return res.status(400).json({ error: 'Past bookings cannot be cancelled' });
+    const blocked = checkCancel(b, req.user, nowLocal());
+    if (blocked) return res.status(blocked.status).json({ error: blocked.error });
     db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(b.id);
     res.json({ booking: toBooking(getBooking(b.id)) });
   });
