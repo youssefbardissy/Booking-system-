@@ -1,7 +1,11 @@
 // Business rules for bookings. Kept free of Express so they are easy to unit test.
 // Times are local campus time strings: "YYYY-MM-DDTHH:MM" (compared lexically).
 
-const TIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+// SHAPE_RE checks the layout only; TIME_RE also checks month 01-12,
+// day 01-31, hour 00-23 and minute 00-59. isRealTime() adds the calendar
+// check (no 2027-02-30).
+const SHAPE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const TIME_RE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
 const OPEN_HOUR = 8; // 08:00
 const CLOSE_HOUR = 22; // 22:00
 const MAX_HOURS = 4;
@@ -18,11 +22,20 @@ function nowLocal(date = new Date()) {
   )}:${pad(date.getMinutes())}`;
 }
 
+/** True when the string is a date and time that exists on the calendar. */
+function isRealTime(t) {
+  if (!TIME_RE.test(t)) return false;
+  const [y, m, d] = t.slice(0, 10).split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
 /** Returns an error message, or null if the slot is valid. */
 function validateSlot(start, end, now = nowLocal()) {
-  if (!TIME_RE.test(start || '') || !TIME_RE.test(end || '')) {
+  if (!SHAPE_RE.test(start || '') || !SHAPE_RE.test(end || '')) {
     return 'Start and end must be in YYYY-MM-DDTHH:MM format';
   }
+  if (!isRealTime(start) || !isRealTime(end)) return 'That date or time does not exist';
   if (start.slice(0, 10) !== end.slice(0, 10)) return 'A booking must start and end on the same day';
   if (end <= start) return 'End time must be after start time';
   if (start < now) return 'You cannot book a time in the past';
@@ -54,4 +67,4 @@ function findConflicts(db, roomId, start, end, excludeId = 0) {
     .all(roomId, excludeId, end, start);
 }
 
-module.exports = { validateSlot, initialStatus, findConflicts, nowLocal, TIME_RE };
+module.exports = { validateSlot, isRealTime, initialStatus, findConflicts, nowLocal, TIME_RE };
