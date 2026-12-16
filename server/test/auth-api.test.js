@@ -59,3 +59,10 @@ test('registration requires name, email and password independently', async (t) =
   }
   assert.equal(count.get().n, before);
 });
+
+test('registration rejects malformed emails', async (t) => {
+  const { register } = registration(t);
+  for (const email of ['no-at.test', '@example.test', 'x@domain', 'a b@example.test', 'a@@b.test']) {
+    await register({ ...account, email }).expect(400, { error: 'Invalid email' });
+  }
+});
