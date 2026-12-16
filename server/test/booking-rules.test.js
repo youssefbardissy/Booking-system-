@@ -46,3 +46,43 @@ describe('validateSlot: format', () => {
     assert.equal(check('11:00', '10:00'), 'End time must be after start time');
   });
 });
+
+describe('validateSlot: opening hours', () => {
+  const HOURS_ERROR = 'Rooms can only be booked between 8:00 and 22:00';
+
+  test('accepts the first slot of the day (08:00)', () => {
+    assert.equal(check('08:00', '09:00'), null);
+  });
+
+  test('accepts the last slot of the day (ending 22:00)', () => {
+    assert.equal(check('21:30', '22:00'), null);
+  });
+
+  test('rejects a start before 08:00', () => {
+    assert.equal(check('07:30', '09:00'), HOURS_ERROR);
+  });
+
+  test('rejects an end after 22:00', () => {
+    assert.equal(check('21:30', '22:30'), HOURS_ERROR);
+  });
+});
+
+describe('validateSlot: 30-minute steps', () => {
+  const STEP_ERROR = 'Bookings must start and end on the hour or half hour';
+
+  test('accepts half-hour boundaries', () => {
+    assert.equal(check('10:30', '11:30'), null);
+  });
+
+  test('rejects a start at :15', () => {
+    assert.equal(check('10:15', '11:00'), STEP_ERROR);
+  });
+
+  test('rejects an end at :45', () => {
+    assert.equal(check('10:00', '10:45'), STEP_ERROR);
+  });
+
+  test('rejects a one-minute offset', () => {
+    assert.equal(check('10:01', '11:00'), STEP_ERROR);
+  });
+});
