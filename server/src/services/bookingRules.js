@@ -65,6 +65,23 @@ function validateAttendees(raw, room) {
   return { value };
 }
 
+/**
+ * Whether `user` may cancel `booking` at time `now`.
+ * Returns null when allowed, or { status, error } with the HTTP status to send.
+ * Order matters: ownership is checked before state, so a stranger cannot
+ * learn a booking's status from the error message.
+ */
+function checkCancel(booking, user, now = nowLocal()) {
+  if (booking.user_id !== user.id && user.role !== 'admin') {
+    return { status: 403, error: 'You can only cancel your own bookings' };
+  }
+  if (!['pending', 'approved'].includes(booking.status)) {
+    return { status: 400, error: `Booking is already ${booking.status}` };
+  }
+  if (booking.start_time < now) return { status: 400, error: 'Past bookings cannot be cancelled' };
+  return null;
+}
+
 /** Halls need admin approval; everything else is confirmed instantly. */
 function initialStatus(room, user) {
   if (user.role === 'admin') return 'approved';
@@ -82,4 +99,13 @@ function findConflicts(db, roomId, start, end, excludeId = 0) {
     .all(roomId, excludeId, end, start);
 }
 
-module.exports = { validateSlot, isRealTime, validateAttendees, initialStatus, findConflicts, nowLocal, TIME_RE };
+module.exports = {
+  validateSlot,
+  isRealTime,
+  validateAttendees,
+  checkCancel,
+  initialStatus,
+  findConflicts,
+  nowLocal,
+  TIME_RE,
+};
