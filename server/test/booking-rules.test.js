@@ -1,0 +1,48 @@
+// Unit tests for server/src/services/bookingRules.js.
+// validateSlot() takes `now` as a parameter, so these tests pin the clock
+// and never depend on today's date.
+
+const { test, describe } = require('node:test');
+const assert = require('node:assert/strict');
+const { validateSlot } = require('../src/services/bookingRules');
+
+const NOW = '2026-12-01T09:00';
+const DAY = '2026-12-20';
+const at = (hhmm, day = DAY) => `${day}T${hhmm}`;
+const check = (from, to, now = NOW) => validateSlot(at(from), at(to), now);
+
+describe('validateSlot: format', () => {
+  test('accepts a normal one-hour slot', () => {
+    assert.equal(check('10:00', '11:00'), null);
+  });
+
+  const FORMAT_ERROR = 'Start and end must be in YYYY-MM-DDTHH:MM format';
+  for (const [label, start, end] of [
+    ['missing start', undefined, at('11:00')],
+    ['missing end', at('10:00'), undefined],
+    ['empty strings', '', ''],
+    ['a space instead of T', `${DAY} 10:00`, at('11:00')],
+    ['seconds included', at('10:00:00'), at('11:00')],
+    ['single-digit hour', at('9:00'), at('10:00')],
+    ['a date only', DAY, at('11:00')],
+  ]) {
+    test(`rejects ${label}`, () => {
+      assert.equal(validateSlot(start, end, NOW), FORMAT_ERROR);
+    });
+  }
+
+  test('rejects a booking that runs into the next day', () => {
+    assert.equal(
+      validateSlot(at('21:00'), at('09:00', '2026-12-21'), NOW),
+      'A booking must start and end on the same day'
+    );
+  });
+
+  test('rejects an end time equal to the start time', () => {
+    assert.equal(check('10:00', '10:00'), 'End time must be after start time');
+  });
+
+  test('rejects an end time before the start time', () => {
+    assert.equal(check('11:00', '10:00'), 'End time must be after start time');
+  });
+});
