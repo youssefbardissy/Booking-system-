@@ -46,3 +46,16 @@ test('registration trims names and stores the lowercase email', async (t) => {
   assert.equal(body.user.name, saved.name);
   assert.equal(body.user.email, saved.email);
 });
+
+test('registration requires name, email and password independently', async (t) => {
+  const { db, register } = registration(t);
+  const count = db.prepare('SELECT COUNT(*) AS n FROM users');
+  const before = count.get().n;
+  for (const field of Object.keys(account)) {
+    const incomplete = { ...account };
+    delete incomplete[field];
+    await register(incomplete).expect(400, { error: 'Name, email and password are required' });
+    await register({ ...account, [field]: '' }).expect(400);
+  }
+  assert.equal(count.get().n, before);
+});
