@@ -74,9 +74,17 @@ To run as a single app (API serves the built client): `npm run build && npm star
 | `JWT_SECRET` | dev value | **Set a real secret in production** |
 | `TZ` | system | Set to `Africa/Cairo` so "past time" checks use campus time |
 
+## Tests
+
+```bash
+npm test
+```
+
+69 server tests run with Node's built-in runner and Supertest, each test file on its own in-memory database. No server needs to be running. They cover the booking rules (`server/test/booking-rules.test.js`), the test setup itself, and regression tests for fixed bugs. See [server/test/README.md](server/test/README.md) to write one.
+
 ## API
 
-All routes except register/login need `Authorization: Bearer <token>`.
+All routes except register/login need `Authorization: Bearer <token>`. [docs/uml/server-design.md](docs/uml/server-design.md) has the class diagram and the step-by-step flow of creating a booking.
 
 | Method | Route | Who | Description |
 |---|---|---|---|

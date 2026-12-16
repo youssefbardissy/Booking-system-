@@ -92,7 +92,9 @@ classDiagram
     class BookingRules {
       <<module services/bookingRules.js>>
       +TIME_RE
+      -SHAPE_RE
       +validateSlot(start, end, now) string|null
+      +isRealTime(t) bool
       +initialStatus(room, user) BookingStatus
       +findConflicts(db, roomId, start, end, excludeId) Booking[]
       +nowLocal(date) string
