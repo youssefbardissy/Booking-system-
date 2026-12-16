@@ -86,3 +86,36 @@ describe('validateSlot: 30-minute steps', () => {
     assert.equal(check('10:01', '11:00'), STEP_ERROR);
   });
 });
+
+describe('validateSlot: length and past times', () => {
+  test('accepts exactly 4 hours', () => {
+    assert.equal(check('08:00', '12:00'), null);
+  });
+
+  test('rejects 4 hours 30 minutes', () => {
+    assert.equal(check('08:00', '12:30'), 'A booking cannot be longer than 4 hours');
+  });
+
+  test('accepts the shortest booking (30 minutes)', () => {
+    assert.equal(check('10:00', '10:30'), null);
+  });
+
+  test('rejects a start earlier the same day', () => {
+    assert.equal(
+      validateSlot(at('10:00', '2026-12-01'), at('11:00', '2026-12-01'), '2026-12-01T10:15'),
+      'You cannot book a time in the past'
+    );
+  });
+
+  test('rejects a past day', () => {
+    assert.equal(validateSlot(at('10:00', '2026-11-30'), at('11:00', '2026-11-30'), NOW), 'You cannot book a time in the past');
+  });
+
+  test('accepts a start at exactly the current minute', () => {
+    assert.equal(validateSlot(at('10:00', '2026-12-01'), at('11:00', '2026-12-01'), '2026-12-01T10:00'), null);
+  });
+
+  test('uses the real clock when no time is passed in', () => {
+    assert.equal(validateSlot('2000-01-03T10:00', '2000-01-03T11:00'), 'You cannot book a time in the past');
+  });
+});
