@@ -94,3 +94,11 @@ test('a duplicate registration cannot overwrite an existing account', async (t) 
   }).expect(200);
   assert.deepEqual(login.body.user, created.body.user);
 });
+
+test('a case variant of a seeded email also conflicts', async (t) => {
+  const { db, register } = registration(t);
+  const email = demoUser('student').email;
+  await register({ ...account, email: email.toUpperCase() }).expect(409);
+  const matches = db.prepare('SELECT COUNT(*) AS n FROM users WHERE lower(email) = lower(?)');
+  assert.equal(matches.get(email).n, 1);
+});
