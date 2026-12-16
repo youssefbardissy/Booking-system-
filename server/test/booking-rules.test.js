@@ -4,7 +4,8 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateSlot, initialStatus, nowLocal, TIME_RE } = require('../src/services/bookingRules');
+const { validateSlot, initialStatus, nowLocal, TIME_RE, findConflicts } = require('../src/services/bookingRules');
+const { createTestContext, roomByName } = require('./helpers');
 
 const NOW = '2026-12-01T09:00';
 const DAY = '2026-12-20';
@@ -148,5 +149,86 @@ describe('nowLocal', () => {
 
   test('produces a string that matches TIME_RE', () => {
     assert.match(nowLocal(), TIME_RE);
+  });
+});
+
+describe('findConflicts', () => {
+  // One seeded database with a single approved booking in A-101, 10:00 to 12:00.
+  const setup = () => {
+    const { db } = createTestContext();
+    const a101 = roomByName(db, 'A-101');
+    const a102 = roomByName(db, 'A-102');
+    const userId = db.prepare("SELECT id FROM users WHERE role = 'student'").get().id;
+    const book = (roomId, from, to, status = 'approved') =>
+      db
+        .prepare(
+          'INSERT INTO bookings (room_id, user_id, title, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?)'
+        )
+        .run(roomId, userId, 'Existing', at(from), at(to), status).lastInsertRowid;
+    const existingId = book(a101.id, '10:00', '12:00');
+    const conflicts = (from, to, roomId = a101.id, excludeId) =>
+      findConflicts(db, roomId, at(from), at(to), excludeId);
+    return { db, a101, a102, book, existingId, conflicts };
+  };
+
+  test('finds nothing in an empty room', () => {
+    const { a102, conflicts } = setup();
+    assert.deepEqual(conflicts('10:00', '12:00', a102.id), []);
+  });
+
+  for (const [label, from, to] of [
+    ['the exact same slot', '10:00', '12:00'],
+    ['a slot overlapping the start', '09:00', '10:30'],
+    ['a slot overlapping the end', '11:30', '13:00'],
+    ['a slot inside the booking', '10:30', '11:00'],
+    ['a slot around the booking', '09:00', '13:00'],
+  ]) {
+    test(`detects ${label}`, () => {
+      const { conflicts, existingId } = setup();
+      assert.deepEqual(conflicts(from, to).map((b) => b.id), [existingId]);
+    });
+  }
+
+  test('allows a booking that ends when the existing one starts', () => {
+    assert.deepEqual(setup().conflicts('09:00', '10:00'), []);
+  });
+
+  test('allows a booking that starts when the existing one ends', () => {
+    assert.deepEqual(setup().conflicts('12:00', '13:00'), []);
+  });
+
+  test('ignores bookings in other rooms', () => {
+    const { a102, conflicts } = setup();
+    assert.deepEqual(conflicts('10:00', '12:00', a102.id), []);
+  });
+
+  test('ignores bookings on other days', () => {
+    const { db, a101 } = setup();
+    assert.deepEqual(findConflicts(db, a101.id, at('10:00', '2026-12-21'), at('12:00', '2026-12-21')), []);
+  });
+
+  for (const status of ['cancelled', 'rejected']) {
+    test(`ignores ${status} bookings`, () => {
+      const { a102, book, conflicts } = setup();
+      book(a102.id, '10:00', '12:00', status);
+      assert.deepEqual(conflicts('10:00', '12:00', a102.id), []);
+    });
+  }
+
+  test('counts a pending hall request as taken', () => {
+    const { a102, book, conflicts } = setup();
+    const pendingId = book(a102.id, '10:00', '12:00', 'pending');
+    assert.deepEqual(conflicts('11:00', '11:30', a102.id).map((b) => b.id), [pendingId]);
+  });
+
+  test('skips the booking passed as excludeId', () => {
+    const { a101, existingId, conflicts } = setup();
+    assert.deepEqual(conflicts('10:00', '12:00', a101.id, existingId), []);
+  });
+
+  test('returns every overlapping booking', () => {
+    const { a101, book, existingId, conflicts } = setup();
+    const laterId = book(a101.id, '13:00', '14:00');
+    assert.deepEqual(conflicts('11:00', '13:30', a101.id).map((b) => b.id).sort(), [existingId, laterId].sort());
   });
 });
