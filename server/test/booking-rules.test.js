@@ -232,3 +232,33 @@ describe('findConflicts', () => {
     assert.deepEqual(conflicts('11:00', '13:30', a101.id).map((b) => b.id).sort(), [existingId, laterId].sort());
   });
 });
+
+describe('validateSlot: impossible dates and times', () => {
+  const INVALID = 'That date or time does not exist';
+
+  for (const [label, start, end] of [
+    ['minute 60', at('10:60'), at('11:30')],
+    ['an end at minute 60', at('09:00'), at('10:60')],
+    ['hour 24', at('24:00'), at('24:30')],
+    ['month 13', '2026-13-01T10:00', '2026-13-01T11:00'],
+    ['month 00', '2026-00-10T10:00', '2026-00-10T11:00'],
+    ['day 00', '2026-12-00T10:00', '2026-12-00T11:00'],
+    ['February 30', '2027-02-30T10:00', '2027-02-30T11:00'],
+    ['February 29 in a non-leap year', '2027-02-29T10:00', '2027-02-29T11:00'],
+    ['April 31', '2027-04-31T10:00', '2027-04-31T11:00'],
+  ]) {
+    test(`rejects ${label}`, () => {
+      assert.equal(validateSlot(start, end, NOW), INVALID);
+    });
+  }
+
+  test('accepts February 29 in a leap year', () => {
+    assert.equal(validateSlot('2028-02-29T10:00', '2028-02-29T11:00', NOW), null);
+  });
+
+  test('TIME_RE rejects out-of-range hours and minutes', () => {
+    assert.doesNotMatch('2026-12-20T25:00', TIME_RE);
+    assert.doesNotMatch('2026-12-20T10:61', TIME_RE);
+    assert.match('2026-12-20T23:59', TIME_RE);
+  });
+});
