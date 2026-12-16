@@ -37,3 +37,12 @@ test('registration exposes only a token and the public profile', async (t) => {
     id: body.user.id, name: account.name, email: account.email, role: 'student',
   });
 });
+
+test('registration trims names and stores the lowercase email', async (t) => {
+  const { db, register } = registration(t);
+  const { body } = await register({ ...account, name: '  Nile Student  ', email: 'New@EXAMPLE.test' }).expect(201);
+  const saved = db.prepare('SELECT name, email FROM users WHERE id = ?').get(body.user.id);
+  assert.deepEqual(saved, { name: account.name, email: account.email });
+  assert.equal(body.user.name, saved.name);
+  assert.equal(body.user.email, saved.email);
+});
