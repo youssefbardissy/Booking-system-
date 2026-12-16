@@ -117,6 +117,10 @@ bookings  (id, room_id → rooms, user_id → users, title, attendees,
 
 Two bookings conflict when they are in the same room, both `pending`/`approved`, and `a.start < b.end AND a.end > b.start`.
 
+## Diagrams
+
+[Database ER diagram](docs/uml/er-diagram.png) · [Editable source](docs/uml/er-diagram.drawio) · [Reading guide](docs/uml/README.md)
+
 ## Roadmap
 
 - **Phase 1:** working demo + GitHub workflow ✅
