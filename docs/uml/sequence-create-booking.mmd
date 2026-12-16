@@ -1,0 +1,56 @@
+---
+title: Nile Rooms - create a booking (POST /api/bookings)
+---
+sequenceDiagram
+  autonumber
+  actor U as Student / Staff
+  participant F as BookingForm (React)
+  participant C as api.js
+  participant A as requireAuth
+  participant B as bookings router
+  participant R as bookingRules
+  participant D as SQLite
+
+  U->>F: Fill title, date, from, to, people and press "Book room"
+  F->>C: api('/bookings', POST, {roomId, title, attendees, start, end})
+  C->>A: POST /api/bookings + Authorization: Bearer JWT
+  alt no token or invalid token
+    A-->>C: 401 {error}
+  else token valid
+    A->>B: req.user = {id, role, name}
+    B->>B: roomId and title present?
+    B->>R: validateSlot(start, end, nowLocal())
+    R-->>B: null or error message
+    alt slot invalid (format, past, hours, steps, > 4 h)
+      B-->>C: 400 {error}
+    else slot valid
+      B->>D: SELECT room WHERE id = ? AND is_active = 1
+      D-->>B: room
+      alt room missing or disabled
+        B-->>C: 404 Room not found
+      else attendees > capacity
+        B-->>C: 400 "<room> only fits N people"
+      else
+        rect rgba(120, 160, 220, 0.15)
+          note over B,D: db.transaction(...).immediate() - write lock held from BEGIN IMMEDIATE to COMMIT
+          B->>D: BEGIN IMMEDIATE
+          B->>R: findConflicts(db, roomId, start, end)
+          R->>D: SELECT pending/approved WHERE start_time < end AND end_time > start
+          D-->>R: overlapping rows
+          R-->>B: conflicts[]
+          alt conflicts found
+            B->>D: COMMIT (nothing inserted)
+            B-->>C: 409 "That room is already booked for part of this time"
+          else free
+            B->>R: initialStatus(room, user)
+            R-->>B: "pending" (hall, non-admin) or "approved"
+            B->>D: INSERT booking
+            B->>D: COMMIT
+            B-->>C: 201 {booking}
+          end
+        end
+      end
+    end
+  end
+  C-->>F: booking, or throws Error(message)
+  F-->>U: onBooked(booking), or show the error under the form

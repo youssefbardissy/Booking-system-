@@ -7,7 +7,7 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node src/seed.js",
-    "test": "node --test"
+    "test": "node --test \"test/**/*.test.js\""
   },
   "author": "",
   "license": "ISC",
@@ -19,6 +19,12 @@
     "jsonwebtoken": "^9.0.3"
   },
   "private": true,
+  "allowScripts": {
+    "better-sqlite3@13.2.0": true
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  },
   "engines": {
     "node": ">=22"
   }

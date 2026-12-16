@@ -1,6 +1,13 @@
 const express = require('express');
 const { requireAuth, requireRole } = require('../middleware/auth');
-const { validateSlot, initialStatus, findConflicts, nowLocal } = require('../services/bookingRules');
+const {
+  validateSlot,
+  validateAttendees,
+  checkCancel,
+  initialStatus,
+  findConflicts,
+  nowLocal,
+} = require('../services/bookingRules');
 
 const SELECT = `
   SELECT b.*, r.name AS room_name, r.building, u.name AS user_name, u.email AS user_email
@@ -39,7 +46,6 @@ module.exports = function bookingRoutes(db) {
 
   router.post('/', (req, res) => {
     const { roomId, title, start, end } = req.body || {};
-    const attendees = Number(req.body?.attendees || 1);
     if (!roomId || !title || !String(title).trim()) {
       return res.status(400).json({ error: 'Room and title are required' });
     }
@@ -48,12 +54,8 @@ module.exports = function bookingRoutes(db) {
 
     const room = db.prepare('SELECT * FROM rooms WHERE id = ? AND is_active = 1').get(roomId);
     if (!room) return res.status(404).json({ error: 'Room not found' });
-    if (!Number.isInteger(attendees) || attendees < 1) {
-      return res.status(400).json({ error: 'Attendees must be at least 1' });
-    }
-    if (attendees > room.capacity) {
-      return res.status(400).json({ error: `${room.name} only fits ${room.capacity} people` });
-    }
+    const { value: attendees, error: attendeesError } = validateAttendees(req.body.attendees, room);
+    if (attendeesError) return res.status(400).json({ error: attendeesError });
 
     // Check + insert inside one transaction so two requests can't double-book.
     const create = db.transaction(() => {
@@ -72,13 +74,8 @@ module.exports = function bookingRoutes(db) {
   router.patch('/:id/cancel', (req, res) => {
     const b = getBooking(req.params.id);
     if (!b) return res.status(404).json({ error: 'Booking not found' });
-    if (b.user_id !== req.user.id && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'You can only cancel your own bookings' });
-    }
-    if (!['pending', 'approved'].includes(b.status)) {
-      return res.status(400).json({ error: `Booking is already ${b.status}` });
-    }
-    if (b.start_time < nowLocal()) return res.status(400).json({ error: 'Past bookings cannot be cancelled' });
+    const blocked = checkCancel(b, req.user, nowLocal());
+    if (blocked) return res.status(blocked.status).json({ error: blocked.error });
     db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(b.id);
     res.json({ booking: toBooking(getBooking(b.id)) });
   });

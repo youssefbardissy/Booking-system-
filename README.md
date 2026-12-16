@@ -71,12 +71,21 @@ To run as a single app (API serves the built client): `npm run build && npm star
 |---|---|---|
 | `PORT` | `4000` | API port |
 | `DB_PATH` | `server/data/nilerooms.db` | SQLite file (`:memory:` for tests) |
-| `JWT_SECRET` | dev value | **Set a real secret in production** |
+| `JWT_SECRET` | dev value | **Required when `NODE_ENV=production`**: the server refuses to start without it. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `NODE_ENV` | unset | Set to `production` on the deployed server |
 | `TZ` | system | Set to `Africa/Cairo` so "past time" checks use campus time |
+
+## Tests
+
+```bash
+npm test
+```
+
+The server tests run with Node's built-in runner and Supertest, each test file on its own in-memory database. No server needs to be running. They cover the booking rules (`server/test/booking-rules.test.js`), the auth secret, the test setup itself, and regression tests for fixed bugs. See [server/test/README.md](server/test/README.md) to write one.
 
 ## API
 
-All routes except register/login need `Authorization: Bearer <token>`.
+All routes except register/login need `Authorization: Bearer <token>`. [docs/uml/server-design.md](docs/uml/server-design.md) has the class diagram and the step-by-step flow of creating a booking.
 
 | Method | Route | Who | Description |
 |---|---|---|---|
@@ -107,6 +116,16 @@ bookings  (id, room_id → rooms, user_id → users, title, attendees,
 ```
 
 Two bookings conflict when they are in the same room, both `pending`/`approved`, and `a.start < b.end AND a.end > b.start`.
+
+## Diagrams
+
+| Diagram | Image | Source |
+|---|---|---|
+| Database (ER) | [er-diagram.png](docs/uml/er-diagram.png) | [er-diagram.drawio](docs/uml/er-diagram.drawio) |
+| Server classes | [class-diagram.png](docs/uml/class-diagram.png) | [class-diagram.mmd](docs/uml/class-diagram.mmd) |
+| Creating a booking (sequence) | [sequence-create-booking.png](docs/uml/sequence-create-booking.png) | [sequence-create-booking.mmd](docs/uml/sequence-create-booking.mmd) |
+
+Reading guides: [docs/uml/README.md](docs/uml/README.md) for the database, [docs/uml/server-design.md](docs/uml/server-design.md) for the class and sequence diagrams.
 
 ## Roadmap
 

@@ -37,5 +37,6 @@ Everyone opens issues, writes code in their area, and reviews at least one PR fr
 ## Before opening a PR
 
 1. `npm run build` passes.
-2. You ran the app and clicked through what you changed.
-3. The PR description says what changed and how to test it.
+2. `npm test` passes. New server behaviour comes with a test (see [server/test/README.md](server/test/README.md)).
+3. You ran the app and clicked through what you changed.
+4. The PR description says what changed and how to test it.
