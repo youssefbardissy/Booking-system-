@@ -1,0 +1,121 @@
+---
+title: Nile Rooms - class diagram (server)
+---
+classDiagram
+  direction TB
+
+  namespace Data {
+    class User {
+      +int id
+      +string name
+      +string email  UNIQUE
+      +string password_hash
+      +Role role
+      +string created_at
+    }
+    class Room {
+      +int id
+      +string name  UNIQUE
+      +string building
+      +int capacity  &gt; 0
+      +RoomType type
+      +string equipment
+      +bool is_active
+    }
+    class Booking {
+      +int id
+      +int room_id  FK
+      +int user_id  FK
+      +string title
+      +int attendees
+      +string start_time  YYYY-MM-DDTHH:MM
+      +string end_time
+      +BookingStatus status
+      +string created_at
+    }
+    class Role {
+      <<enumeration>>
+      student
+      staff
+      admin
+    }
+    class RoomType {
+      <<enumeration>>
+      classroom
+      lab
+      meeting
+      hall
+    }
+    class BookingStatus {
+      <<enumeration>>
+      pending
+      approved
+      rejected
+      cancelled
+    }
+  }
+
+  namespace Server {
+    class App {
+      <<module app.js>>
+      +createApp(db) Express
+    }
+    class AuthRouter {
+      <<module routes/auth.js>>
+      +POST /register
+      +POST /login
+      +GET /me
+    }
+    class RoomRouter {
+      <<module routes/rooms.js>>
+      +GET / ?building&type&start&end
+      +GET /buildings
+      +GET /:id
+      +GET /:id/schedule
+      +POST / PUT /:id DELETE /:id  [admin]
+    }
+    class BookingRouter {
+      <<module routes/bookings.js>>
+      +GET /mine
+      +POST /
+      +PATCH /:id/cancel
+      +GET /  [admin]
+      +PATCH /:id/status  [admin]
+      +GET /stats/summary  [admin]
+    }
+    class AuthMiddleware {
+      <<module middleware/auth.js>>
+      +signToken(user) string
+      +requireAuth(req, res, next)
+      +requireRole(...roles)
+    }
+    class BookingRules {
+      <<module services/bookingRules.js>>
+      +TIME_RE
+      +validateSlot(start, end, now) string|null
+      +initialStatus(room, user) BookingStatus
+      +findConflicts(db, roomId, start, end, excludeId) Booking[]
+      +nowLocal(date) string
+    }
+    class Database {
+      <<module db.js>>
+      +openDb(file) SQLite
+    }
+  }
+
+  User "1" --> "0..*" Booking : makes
+  Room "1" --> "0..*" Booking : holds
+  User ..> Role
+  Room ..> RoomType
+  Booking ..> BookingStatus
+
+  App --> AuthRouter
+  App --> RoomRouter
+  App --> BookingRouter
+  AuthRouter ..> AuthMiddleware : uses
+  RoomRouter ..> AuthMiddleware : uses
+  BookingRouter ..> AuthMiddleware : uses
+  RoomRouter ..> BookingRules : availability
+  BookingRouter ..> BookingRules : validate + conflicts
+  BookingRules ..> Booking : reads
+  App ..> Database : db handle
