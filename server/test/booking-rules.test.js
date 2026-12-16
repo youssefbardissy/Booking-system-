@@ -4,7 +4,14 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { validateSlot, initialStatus, nowLocal, TIME_RE, findConflicts } = require('../src/services/bookingRules');
+const {
+  validateSlot,
+  validateAttendees,
+  initialStatus,
+  nowLocal,
+  TIME_RE,
+  findConflicts,
+} = require('../src/services/bookingRules');
 const { createTestContext, roomByName } = require('./helpers');
 
 const NOW = '2026-12-01T09:00';
@@ -261,4 +268,37 @@ describe('validateSlot: impossible dates and times', () => {
     assert.doesNotMatch('2026-12-20T10:61', TIME_RE);
     assert.match('2026-12-20T23:59', TIME_RE);
   });
+});
+
+describe('validateAttendees', () => {
+  const room = { name: 'A-201', capacity: 8 };
+  const INVALID = 'Attendees must be a whole number of at least 1';
+
+  for (const raw of [undefined, null, '']) {
+    test(`treats ${JSON.stringify(raw) ?? 'undefined'} as 1 person`, () => {
+      assert.deepEqual(validateAttendees(raw, room), { value: 1 });
+    });
+  }
+
+  test('accepts a number within capacity', () => {
+    assert.deepEqual(validateAttendees(5, room), { value: 5 });
+  });
+
+  test('accepts a numeric string from a form', () => {
+    assert.deepEqual(validateAttendees('5', room), { value: 5 });
+  });
+
+  test('accepts exactly the capacity', () => {
+    assert.deepEqual(validateAttendees(8, room), { value: 8 });
+  });
+
+  test('rejects one more than the capacity', () => {
+    assert.deepEqual(validateAttendees(9, room), { error: 'A-201 only fits 8 people' });
+  });
+
+  for (const raw of [0, -3, 2.5, 'abc', true, false]) {
+    test(`rejects ${JSON.stringify(raw)}`, () => {
+      assert.deepEqual(validateAttendees(raw, room), { error: INVALID });
+    });
+  }
 });

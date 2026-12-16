@@ -50,6 +50,21 @@ function validateSlot(start, end, now = nowLocal()) {
   return null;
 }
 
+/**
+ * Checks the attendee count against a room.
+ * Missing (undefined, null or '') means 1 person. Anything else must be a
+ * whole number from 1 up to the room's capacity.
+ * Returns { value } when valid, or { error } with a message.
+ */
+function validateAttendees(raw, room) {
+  const value = raw === undefined || raw === null || raw === '' ? 1 : Number(raw);
+  if (typeof raw === 'boolean' || !Number.isInteger(value) || value < 1) {
+    return { error: 'Attendees must be a whole number of at least 1' };
+  }
+  if (value > room.capacity) return { error: `${room.name} only fits ${room.capacity} people` };
+  return { value };
+}
+
 /** Halls need admin approval; everything else is confirmed instantly. */
 function initialStatus(room, user) {
   if (user.role === 'admin') return 'approved';
@@ -67,4 +82,4 @@ function findConflicts(db, roomId, start, end, excludeId = 0) {
     .all(roomId, excludeId, end, start);
 }
 
-module.exports = { validateSlot, isRealTime, initialStatus, findConflicts, nowLocal, TIME_RE };
+module.exports = { validateSlot, isRealTime, validateAttendees, initialStatus, findConflicts, nowLocal, TIME_RE };
