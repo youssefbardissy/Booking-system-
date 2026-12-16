@@ -74,3 +74,11 @@ test('a five-character password is rejected without reserving the email', async 
   });
   await register(account).expect(201);
 });
+
+test('a six-character password can register and sign in', async (t) => {
+  const { api, register } = registration(t);
+  const credentials = { email: account.email, password: 'abc123' };
+  const created = await register({ name: account.name, ...credentials }).expect(201);
+  const login = await api.post('/api/auth/login').send(credentials).expect(200);
+  assert.equal(login.body.user.id, created.body.user.id);
+});
