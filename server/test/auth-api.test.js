@@ -153,3 +153,10 @@ test('me reads the current public profile even after a name change', async (t) =
   db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, id);
   await me(token).expect(200, { user: { id, name, email, role } });
 });
+
+test('me returns 404 when the account was removed after login', async (t) => {
+  const { api, db, me } = session(t);
+  const token = await loginAs(api, 'student');
+  db.prepare('DELETE FROM users WHERE email = ?').run(demoUser('student').email);
+  await me(token).expect(404, { error: 'User not found' });
+});
