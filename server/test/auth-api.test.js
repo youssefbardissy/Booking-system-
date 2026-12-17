@@ -119,3 +119,11 @@ test('login returns only a usable token and the matching public profile', async 
   assert.deepEqual(body, { token: body.token, user });
   await me(body.token).expect(200, { user });
 });
+
+test('login trims and lowercases the email before account lookup', async (t) => {
+  const { login } = session(t);
+  const { email, password } = demoUser('staff');
+  const { body } = await login({ email: '  ' + email.toUpperCase() + '  ', password }).expect(200);
+  assert.equal(body.user.email, email);
+  assert.equal(body.user.role, 'staff');
+});
