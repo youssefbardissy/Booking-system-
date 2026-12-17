@@ -143,3 +143,13 @@ test('login refuses incomplete credentials without issuing a session', async (t)
     await login(input).expect(401, { error: 'Wrong email or password' });
   }
 });
+
+test('me reads the current public profile even after a name change', async (t) => {
+  const { api, db, me } = session(t);
+  const token = await loginAs(api, 'student');
+  const { email, role } = demoUser('student');
+  const { id } = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+  const name = 'Updated Student';
+  db.prepare('UPDATE users SET name = ? WHERE id = ?').run(name, id);
+  await me(token).expect(200, { user: { id, name, email, role } });
+});
