@@ -177,3 +177,15 @@ test('me rejects malformed and truncated bearer tokens', async (t) => {
   await me('not-a-token').expect(401, failure);
   await me(token.slice(0, token.lastIndexOf('.'))).expect(401, failure);
 });
+
+test('me rejects a token with a changed signature while the original remains valid', async (t) => {
+  const { api, me } = session(t);
+  const token = await loginAs(api, 'admin');
+  const [header, payload, signature] = token.split('.');
+  const changed = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1);
+  await me([header, payload, changed].join('.')).expect(401, {
+    error: 'Session expired, please sign in again',
+  });
+  const { body } = await me(token).expect(200);
+  assert.equal(body.user.email, demoUser('admin').email);
+});
