@@ -160,3 +160,12 @@ test('me returns 404 when the account was removed after login', async (t) => {
   db.prepare('DELETE FROM users WHERE email = ?').run(demoUser('student').email);
   await me(token).expect(404, { error: 'User not found' });
 });
+
+test('me requires a bearer header even for a valid token', async (t) => {
+  const { api } = session(t);
+  const token = await loginAs(api, 'staff');
+  const failure = { error: 'Not signed in' };
+  await api.get('/api/auth/me').expect(401, failure);
+  await api.get('/api/auth/me').set('Authorization', token).expect(401, failure);
+  await api.get('/api/auth/me').set('Authorization', 'Basic ' + token).expect(401, failure);
+});
