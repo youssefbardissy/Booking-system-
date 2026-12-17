@@ -135,3 +135,11 @@ test('login gives the same 401 for a wrong password and an unknown account', asy
   await login({ email, password: password + 'x' }).expect(401, failure);
   await login({ email: 'unknown@example.test', password }).expect(401, failure);
 });
+
+test('login refuses incomplete credentials without issuing a session', async (t) => {
+  const { login } = session(t);
+  const { email, password } = demoUser('admin');
+  for (const input of [{}, { email }, { password }, { email, password: '' }, { email: '', password }]) {
+    await login(input).expect(401, { error: 'Wrong email or password' });
+  }
+});
