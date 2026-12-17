@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createTestContext, bearer, demoUser } = require('./helpers');
+const { createTestContext, bearer, demoUser, loginAs } = require('./helpers');
 
 const account = { name: 'Nile Student', email: 'new@example.test', password: 'course123' };
 
@@ -101,4 +101,21 @@ test('a case variant of a seeded email also conflicts', async (t) => {
   await register({ ...account, email: email.toUpperCase() }).expect(409);
   const matches = db.prepare('SELECT COUNT(*) AS n FROM users WHERE lower(email) = lower(?)');
   assert.equal(matches.get(email).n, 1);
+});
+
+function session(t) {
+  const { api, db } = createTestContext();
+  t.after(() => db.close());
+  const login = (credentials) => api.post('/api/auth/login').send(credentials);
+  const me = (token) => api.get('/api/auth/me').set('Authorization', bearer(token));
+  return { api, db, login, me };
+}
+
+test('login returns only a usable token and the matching public profile', async (t) => {
+  const { db, login, me } = session(t);
+  const { email, password } = demoUser('student');
+  const user = db.prepare('SELECT id, name, email, role FROM users WHERE email = ?').get(email);
+  const { body } = await login({ email, password }).expect(200);
+  assert.deepEqual(body, { token: body.token, user });
+  await me(body.token).expect(200, { user });
 });
