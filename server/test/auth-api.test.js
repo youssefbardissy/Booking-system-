@@ -169,3 +169,11 @@ test('me requires a bearer header even for a valid token', async (t) => {
   await api.get('/api/auth/me').set('Authorization', token).expect(401, failure);
   await api.get('/api/auth/me').set('Authorization', 'Basic ' + token).expect(401, failure);
 });
+
+test('me rejects malformed and truncated bearer tokens', async (t) => {
+  const { api, me } = session(t);
+  const token = await loginAs(api, 'student');
+  const failure = { error: 'Session expired, please sign in again' };
+  await me('not-a-token').expect(401, failure);
+  await me(token.slice(0, token.lastIndexOf('.'))).expect(401, failure);
+});
