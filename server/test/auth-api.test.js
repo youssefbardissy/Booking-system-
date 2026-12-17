@@ -127,3 +127,11 @@ test('login trims and lowercases the email before account lookup', async (t) => 
   assert.equal(body.user.email, email);
   assert.equal(body.user.role, 'staff');
 });
+
+test('login gives the same 401 for a wrong password and an unknown account', async (t) => {
+  const { login } = session(t);
+  const { email, password } = demoUser('student');
+  const failure = { error: 'Wrong email or password' };
+  await login({ email, password: password + 'x' }).expect(401, failure);
+  await login({ email: 'unknown@example.test', password }).expect(401, failure);
+});
