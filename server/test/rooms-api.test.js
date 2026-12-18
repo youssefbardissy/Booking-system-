@@ -91,3 +91,12 @@ test('schedule lists only live bookings for one room and date in start order', a
   const { body } = await get(path).query({ date: time.start.slice(0, 10) }).expect(200);
   assert.deepEqual(body.schedule.map(b => [b.id, b.status]), [[early.id, 'approved'], [late.id, 'pending']]);
 });
+
+test('schedule masks other users and shows the owner their own title', async (t) => {
+  const { api, db, get } = await rooms(t);
+  const entry = reservation(db, 'A-101', slot(7, '10:00', '11:00'), 'approved');
+  const path = '/' + roomByName(db, 'A-101').id + '/schedule?date=' + entry.start.slice(0, 10);
+  await get(path).expect(200, { schedule: [{ ...entry, title: 'Booked', mine: false }] });
+  const owner = await loginAs(api, 'staff');
+  await get(path, owner).expect(200, { schedule: [{ ...entry, mine: true }] });
+});
