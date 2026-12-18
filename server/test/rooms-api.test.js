@@ -46,3 +46,23 @@ test('only an admin explicitly requesting inactive rooms sees them in search', a
     ['A-101', true], ['A-102', false],
   ]);
 });
+
+function reservation(db, room, time, status, role = 'staff') {
+  const { id } = roomByName(db, room);
+  const owner = db.prepare('SELECT id FROM users WHERE email = ?').get(demoUser(role).email);
+  const title = 'Private meeting';
+  const result = db.prepare(
+    'INSERT INTO bookings (room_id, user_id, title, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, owner.id, title, time.start, time.end, status);
+  return { id: result.lastInsertRowid, title, ...time, status };
+}
+
+test('availability blocks overlapping approved and pending slots only in the affected rooms', async (t) => {
+  const { db, list } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  reservation(db, 'A-101', time, 'approved');
+  reservation(db, 'Main Hall', time, 'pending');
+  const result = await list(slot(7, '10:30', '11:30'));
+  assert.deepEqual(result.filter(r => r.available === false).map(r => r.name), ['A-101', 'Main Hall']);
+  assert.equal(result.find(r => r.name === 'A-102').available, true);
+});
