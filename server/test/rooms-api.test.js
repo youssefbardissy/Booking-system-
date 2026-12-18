@@ -66,3 +66,14 @@ test('availability blocks overlapping approved and pending slots only in the aff
   assert.deepEqual(result.filter(r => r.available === false).map(r => r.name), ['A-101', 'Main Hall']);
   assert.equal(result.find(r => r.name === 'A-102').available, true);
 });
+
+test('availability allows adjacent slots and ignores cancelled and rejected bookings', async (t) => {
+  const { db, list } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  reservation(db, 'A-101', slot(7, '09:00', '10:00'), 'approved');
+  reservation(db, 'A-101', slot(7, '11:00', '12:00'), 'approved');
+  reservation(db, 'A-101', time, 'cancelled');
+  reservation(db, 'A-102', time, 'rejected');
+  const result = await list({ ...time, type: 'classroom' });
+  assert.deepEqual(result.map(r => [r.name, r.available]), [['A-101', true], ['A-102', true]]);
+});
