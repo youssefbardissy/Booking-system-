@@ -100,3 +100,13 @@ test('schedule masks other users and shows the owner their own title', async (t)
   const owner = await loginAs(api, 'staff');
   await get(path, owner).expect(200, { schedule: [{ ...entry, mine: true }] });
 });
+
+test('admin schedule identifies the requester of a pending hall booking', async (t) => {
+  const { api, db, get } = await rooms(t);
+  const entry = reservation(db, 'Main Hall', slot(7, '10:00', '11:00'), 'pending', 'student');
+  const path = '/' + roomByName(db, 'Main Hall').id + '/schedule';
+  const admin = await loginAs(api, 'admin');
+  await get(path, admin).query({ date: entry.start.slice(0, 10) }).expect(200, {
+    schedule: [{ ...entry, mine: false, bookedBy: demoUser('student').name }],
+  });
+});
