@@ -32,3 +32,17 @@ test('building choices are distinct and omit buildings without active rooms', as
   db.prepare('UPDATE rooms SET is_active = 0 WHERE building = ?').run('Library');
   await get('/buildings').expect(200, { buildings: ['Building A', 'Building B', 'Main Building'] });
 });
+
+test('only an admin explicitly requesting inactive rooms sees them in search', async (t) => {
+  const { api, db, list } = await rooms(t);
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE name = ?').run('A-102');
+  const query = { type: 'classroom', includeInactive: true };
+  const admin = await loginAs(api, 'admin');
+  const staff = await loginAs(api, 'staff');
+  for (const result of [await list(query), await list(query, staff), await list({ type: 'classroom' }, admin)]) {
+    assert.deepEqual(result.map(r => r.name), ['A-101']);
+  }
+  assert.deepEqual((await list(query, admin)).map(r => [r.name, r.isActive]), [
+    ['A-101', true], ['A-102', false],
+  ]);
+});
