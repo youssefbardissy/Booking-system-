@@ -77,3 +77,17 @@ test('availability allows adjacent slots and ignores cancelled and rejected book
   const result = await list({ ...time, type: 'classroom' });
   assert.deepEqual(result.map(r => [r.name, r.available]), [['A-101', true], ['A-102', true]]);
 });
+
+test('schedule lists only live bookings for one room and date in start order', async (t) => {
+  const { db, get } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  const late = reservation(db, 'Main Hall', slot(7, '12:00', '13:00'), 'pending');
+  const early = reservation(db, 'Main Hall', time, 'approved');
+  reservation(db, 'A-101', time, 'approved');
+  reservation(db, 'Main Hall', slot(8, '10:00', '11:00'), 'approved');
+  reservation(db, 'Main Hall', time, 'rejected');
+  reservation(db, 'Main Hall', time, 'cancelled');
+  const path = '/' + roomByName(db, 'Main Hall').id + '/schedule';
+  const { body } = await get(path).query({ date: time.start.slice(0, 10) }).expect(200);
+  assert.deepEqual(body.schedule.map(b => [b.id, b.status]), [[early.id, 'approved'], [late.id, 'pending']]);
+});
