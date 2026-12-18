@@ -1,0 +1,112 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createTestContext, loginAs, bearer, roomByName, slot, demoUser } = require('./helpers');
+
+async function rooms(t) {
+  const { api, db } = createTestContext();
+  t.after(() => db.close());
+  const student = await loginAs(api, 'student');
+  const get = (path, token = student) => api.get('/api/rooms' + path).set('Authorization', bearer(token));
+  const list = async (query, token) => (await get('', token).query(query).expect(200)).body.rooms;
+  return { api, db, get, list };
+}
+
+test('building filter returns the matching rooms in name order without slot flags', async (t) => {
+  const { list } = await rooms(t);
+  const matches = await list({ building: 'Building B' });
+  assert.deepEqual(matches.map(r => r.name), ['B-301', 'B-Lab1', 'B-Lab2']);
+  assert.ok(matches.every(r => r.building === 'Building B' && !('available' in r)));
+  assert.deepEqual(await list({ building: 'Unknown' }), []);
+});
+
+test('type and minimum capacity combine with the building filter at the exact limit', async (t) => {
+  const { list } = await rooms(t);
+  const query = { type: 'meeting', minCapacity: 8 };
+  assert.deepEqual((await list(query)).map(r => r.name), ['A-201', 'B-301']);
+  assert.deepEqual((await list({ ...query, building: 'Building A' })).map(r => r.name), ['A-201']);
+  assert.deepEqual(await list({ ...query, building: 'Building A', minCapacity: 9 }), []);
+});
+
+test('building choices are distinct and omit buildings without active rooms', async (t) => {
+  const { db, get } = await rooms(t);
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE building = ?').run('Library');
+  await get('/buildings').expect(200, { buildings: ['Building A', 'Building B', 'Main Building'] });
+});
+
+test('only an admin explicitly requesting inactive rooms sees them in search', async (t) => {
+  const { api, db, list } = await rooms(t);
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE name = ?').run('A-102');
+  const query = { type: 'classroom', includeInactive: true };
+  const admin = await loginAs(api, 'admin');
+  const staff = await loginAs(api, 'staff');
+  for (const result of [await list(query), await list(query, staff), await list({ type: 'classroom' }, admin)]) {
+    assert.deepEqual(result.map(r => r.name), ['A-101']);
+  }
+  assert.deepEqual((await list(query, admin)).map(r => [r.name, r.isActive]), [
+    ['A-101', true], ['A-102', false],
+  ]);
+});
+
+function reservation(db, room, time, status, role = 'staff') {
+  const { id } = roomByName(db, room);
+  const owner = db.prepare('SELECT id FROM users WHERE email = ?').get(demoUser(role).email);
+  const title = 'Private meeting';
+  const result = db.prepare(
+    'INSERT INTO bookings (room_id, user_id, title, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, owner.id, title, time.start, time.end, status);
+  return { id: result.lastInsertRowid, title, ...time, status };
+}
+
+test('availability blocks overlapping approved and pending slots only in the affected rooms', async (t) => {
+  const { db, list } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  reservation(db, 'A-101', time, 'approved');
+  reservation(db, 'Main Hall', time, 'pending');
+  const result = await list(slot(7, '10:30', '11:30'));
+  assert.deepEqual(result.filter(r => r.available === false).map(r => r.name), ['A-101', 'Main Hall']);
+  assert.equal(result.find(r => r.name === 'A-102').available, true);
+});
+
+test('availability allows adjacent slots and ignores cancelled and rejected bookings', async (t) => {
+  const { db, list } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  reservation(db, 'A-101', slot(7, '09:00', '10:00'), 'approved');
+  reservation(db, 'A-101', slot(7, '11:00', '12:00'), 'approved');
+  reservation(db, 'A-101', time, 'cancelled');
+  reservation(db, 'A-102', time, 'rejected');
+  const result = await list({ ...time, type: 'classroom' });
+  assert.deepEqual(result.map(r => [r.name, r.available]), [['A-101', true], ['A-102', true]]);
+});
+
+test('schedule lists only live bookings for one room and date in start order', async (t) => {
+  const { db, get } = await rooms(t);
+  const time = slot(7, '10:00', '11:00');
+  const late = reservation(db, 'Main Hall', slot(7, '12:00', '13:00'), 'pending');
+  const early = reservation(db, 'Main Hall', time, 'approved');
+  reservation(db, 'A-101', time, 'approved');
+  reservation(db, 'Main Hall', slot(8, '10:00', '11:00'), 'approved');
+  reservation(db, 'Main Hall', time, 'rejected');
+  reservation(db, 'Main Hall', time, 'cancelled');
+  const path = '/' + roomByName(db, 'Main Hall').id + '/schedule';
+  const { body } = await get(path).query({ date: time.start.slice(0, 10) }).expect(200);
+  assert.deepEqual(body.schedule.map(b => [b.id, b.status]), [[early.id, 'approved'], [late.id, 'pending']]);
+});
+
+test('schedule masks other users and shows the owner their own title', async (t) => {
+  const { api, db, get } = await rooms(t);
+  const entry = reservation(db, 'A-101', slot(7, '10:00', '11:00'), 'approved');
+  const path = '/' + roomByName(db, 'A-101').id + '/schedule?date=' + entry.start.slice(0, 10);
+  await get(path).expect(200, { schedule: [{ ...entry, title: 'Booked', mine: false }] });
+  const owner = await loginAs(api, 'staff');
+  await get(path, owner).expect(200, { schedule: [{ ...entry, mine: true }] });
+});
+
+test('admin schedule identifies the requester of a pending hall booking', async (t) => {
+  const { api, db, get } = await rooms(t);
+  const entry = reservation(db, 'Main Hall', slot(7, '10:00', '11:00'), 'pending', 'student');
+  const path = '/' + roomByName(db, 'Main Hall').id + '/schedule';
+  const admin = await loginAs(api, 'admin');
+  await get(path, admin).query({ date: entry.start.slice(0, 10) }).expect(200, {
+    schedule: [{ ...entry, mine: false, bookedBy: demoUser('student').name }],
+  });
+});
