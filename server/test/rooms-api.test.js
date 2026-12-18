@@ -18,3 +18,11 @@ test('building filter returns the matching rooms in name order without slot flag
   assert.ok(matches.every(r => r.building === 'Building B' && !('available' in r)));
   assert.deepEqual(await list({ building: 'Unknown' }), []);
 });
+
+test('type and minimum capacity combine with the building filter at the exact limit', async (t) => {
+  const { list } = await rooms(t);
+  const query = { type: 'meeting', minCapacity: 8 };
+  assert.deepEqual((await list(query)).map(r => r.name), ['A-201', 'B-301']);
+  assert.deepEqual((await list({ ...query, building: 'Building A' })).map(r => r.name), ['A-201']);
+  assert.deepEqual(await list({ ...query, building: 'Building A', minCapacity: 9 }), []);
+});
