@@ -26,3 +26,9 @@ test('type and minimum capacity combine with the building filter at the exact li
   assert.deepEqual((await list({ ...query, building: 'Building A' })).map(r => r.name), ['A-201']);
   assert.deepEqual(await list({ ...query, building: 'Building A', minCapacity: 9 }), []);
 });
+
+test('building choices are distinct and omit buildings without active rooms', async (t) => {
+  const { db, get } = await rooms(t);
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE building = ?').run('Library');
+  await get('/buildings').expect(200, { buildings: ['Building A', 'Building B', 'Main Building'] });
+});
