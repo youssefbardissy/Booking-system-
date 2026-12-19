@@ -149,3 +149,13 @@ test('disabling a room hides it from search while keeping approved history', asy
   const day = await get('/' + id + '/schedule').query({ date: entry.start.slice(0, 10) }).expect(200);
   assert.deepEqual(day.body.schedule.map(row => row.id), [entry.id]);
 });
+
+test('students cannot create, edit or disable rooms', async (t) => {
+  const { db, write, list } = await management(t, 'student');
+  const before = await list({});
+  const path = '/' + roomByName(db, 'A-101').id;
+  await write('post').send(newRoom).expect(403);
+  await write('put', path).send({ capacity: 1 }).expect(403);
+  await write('delete', path).expect(403);
+  assert.deepEqual(await list({}), before);
+});
