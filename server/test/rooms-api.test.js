@@ -178,3 +178,14 @@ test('renaming to another room name fails atomically', async (t) => {
   });
   await get(path).expect(200, before.body);
 });
+
+test('admin creation rejects missing room fields and unsupported types', async (t) => {
+  const { write, db } = await management(t);
+  for (const field of ['name', 'building', 'type']) {
+    const input = { ...newRoom };
+    delete input[field];
+    await write('post').send(input).expect(400);
+  }
+  await write('post').send({ ...newRoom, type: 'office' }).expect(400);
+  assert.equal(db.prepare('SELECT id FROM rooms WHERE name = ?').get(newRoom.name), undefined);
+});
