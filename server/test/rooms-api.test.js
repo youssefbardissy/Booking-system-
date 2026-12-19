@@ -201,3 +201,12 @@ test('invalid capacity updates leave the saved room intact', async (t) => {
   }
   await get(path).expect(200, before.body);
 });
+
+test('unknown room IDs return 404 for lookup, update and disable', async (t) => {
+  const { db, get, write } = await management(t);
+  const path = '/' + db.prepare('SELECT MAX(id) + 1 AS missing FROM rooms').get().missing;
+  const missing = { error: 'Room not found' };
+  await get(path).expect(404, missing);
+  await write('put', path).send(newRoom).expect(404, missing);
+  await write('delete', path).expect(404, missing);
+});
