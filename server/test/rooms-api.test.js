@@ -110,3 +110,22 @@ test('admin schedule identifies the requester of a pending hall booking', async 
     schedule: [{ ...entry, mine: false, bookedBy: demoUser('student').name }],
   });
 });
+
+const newRoom = { name: 'C-101', building: 'Building C', capacity: 12, type: 'lab' };
+
+async function management(t, role = 'admin') {
+  const context = await rooms(t);
+  const auth = bearer(await loginAs(context.api, role));
+  const write = (method, path = '') => context.api[method]('/api/rooms' + path).set('Authorization', auth);
+  return { ...context, write };
+}
+
+test('admin creates an active room with trimmed fields and clean equipment', async (t) => {
+  const { write, get } = await management(t);
+  const { body: { room } } = await write('post').send({
+    ...newRoom, name: ' C-101 ', building: ' Building C ', capacity: '12', equipment: [' PC ', '', 'screen'],
+  }).expect(201);
+  assert.ok(Number.isInteger(room.id));
+  assert.deepEqual(room, { ...newRoom, id: room.id, equipment: ['PC', 'screen'], isActive: true });
+  await get('/' + room.id).expect(200, { room });
+});
