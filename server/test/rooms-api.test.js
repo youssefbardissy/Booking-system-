@@ -129,3 +129,12 @@ test('admin creates an active room with trimmed fields and clean equipment', asy
   assert.deepEqual(room, { ...newRoom, id: room.id, equipment: ['PC', 'screen'], isActive: true });
   await get('/' + room.id).expect(200, { room });
 });
+
+test('partial admin update preserves unspecified fields and replaces equipment', async (t) => {
+  const { db, write, get } = await management(t);
+  const path = '/' + roomByName(db, 'A-101').id;
+  const { body: { room } } = await get(path).expect(200);
+  const expected = { room: { ...room, capacity: 1, equipment: ['screen', 'mic'] } };
+  await write('put', path).send({ capacity: 1, equipment: ' screen, , mic ' }).expect(200, expected);
+  await get(path).expect(200, expected);
+});
