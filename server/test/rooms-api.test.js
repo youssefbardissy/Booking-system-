@@ -168,3 +168,13 @@ test('duplicate creation after trimming returns 409 without replacing the room',
   });
   assert.deepEqual(await list({}), before);
 });
+
+test('renaming to another room name fails atomically', async (t) => {
+  const { db, get, write } = await management(t);
+  const path = '/' + roomByName(db, 'A-102').id;
+  const before = await get(path).expect(200);
+  await write('put', path).send({ name: 'A-101', capacity: 1 }).expect(409, {
+    error: 'A room with that name exists',
+  });
+  await get(path).expect(200, before.body);
+});
