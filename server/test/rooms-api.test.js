@@ -189,3 +189,15 @@ test('admin creation rejects missing room fields and unsupported types', async (
   await write('post').send({ ...newRoom, type: 'office' }).expect(400);
   assert.equal(db.prepare('SELECT id FROM rooms WHERE name = ?').get(newRoom.name), undefined);
 });
+
+test('invalid capacity updates leave the saved room intact', async (t) => {
+  const { db, get, write } = await management(t);
+  const path = '/' + roomByName(db, 'A-101').id;
+  const before = await get(path).expect(200);
+  for (const capacity of [0, -1, 1.5, 'many']) {
+    await write('put', path).send({ capacity }).expect(400, {
+      error: 'Capacity must be a positive whole number',
+    });
+  }
+  await get(path).expect(200, before.body);
+});
