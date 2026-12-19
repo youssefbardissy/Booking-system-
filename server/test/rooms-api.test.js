@@ -159,3 +159,12 @@ test('students cannot create, edit or disable rooms', async (t) => {
   await write('delete', path).expect(403);
   assert.deepEqual(await list({}), before);
 });
+
+test('duplicate creation after trimming returns 409 without replacing the room', async (t) => {
+  const { write, list } = await management(t);
+  const before = await list({});
+  await write('post').send({ ...newRoom, name: ' A-101 ' }).expect(409, {
+    error: 'A room with that name exists',
+  });
+  assert.deepEqual(await list({}), before);
+});
