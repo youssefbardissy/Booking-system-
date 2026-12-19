@@ -138,3 +138,14 @@ test('partial admin update preserves unspecified fields and replaces equipment',
   await write('put', path).send({ capacity: 1, equipment: ' screen, , mic ' }).expect(200, expected);
   await get(path).expect(200, expected);
 });
+
+test('disabling a room hides it from search while keeping approved history', async (t) => {
+  const { db, write, get, list } = await management(t);
+  const entry = reservation(db, 'A-101', slot(7, '11:00', '12:00'), 'approved');
+  const id = roomByName(db, 'A-101').id;
+  await write('delete', '/' + id).expect(204);
+  assert.ok(!(await list({})).some(room => room.id === id));
+  assert.equal((await get('/' + id).expect(200)).body.room.isActive, false);
+  const day = await get('/' + id + '/schedule').query({ date: entry.start.slice(0, 10) }).expect(200);
+  assert.deepEqual(day.body.schedule.map(row => row.id), [entry.id]);
+});
