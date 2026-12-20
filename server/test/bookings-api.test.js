@@ -71,3 +71,13 @@ test('booking at exact room capacity stores the requested attendance', async t =
   assert.equal(booking.attendees, room.capacity);
   assert.equal(db.prepare('SELECT attendees FROM bookings WHERE id = ?').get(booking.id).attendees, room.capacity);
 });
+
+test('student hall booking remains pending and blocks another request', async t => {
+  const { api, db, create, payload, request } = await context(t);
+  const booking = await create(payload('Main Hall'));
+  assert.equal(booking.status, 'pending');
+  const staff = await loginAs(api, 'staff');
+  await request('post', '', staff).send(payload('Main Hall')).expect(409);
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'pending');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
