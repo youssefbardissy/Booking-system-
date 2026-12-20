@@ -38,3 +38,11 @@ test('disabled and unknown rooms cannot receive bookings', async t => {
   await request('post').send({ ...input, roomId: -1 }).expect(404, { error: 'Room not found' });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
 });
+
+test('an approved booking blocks overlapping requests from another user', async t => {
+  const { api, db, payload, create, request } = await context(t);
+  await create();
+  const staff = await loginAs(api, 'staff');
+  await request('post', '', staff).send(payload('A-101', slot(7, '10:30', '11:30'))).expect(409, { error: 'That room is already booked for part of this time' });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
