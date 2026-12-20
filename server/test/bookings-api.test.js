@@ -63,3 +63,11 @@ test('concurrent requests for one slot result in one booking and one conflict', 
   assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
 });
+
+test('booking at exact room capacity stores the requested attendance', async t => {
+  const { create, payload, db } = await context(t);
+  const room = roomByName(db, 'A-201');
+  const booking = await create({ ...payload('A-201'), attendees: room.capacity });
+  assert.equal(booking.attendees, room.capacity);
+  assert.equal(db.prepare('SELECT attendees FROM bookings WHERE id = ?').get(booking.id).attendees, room.capacity);
+});
