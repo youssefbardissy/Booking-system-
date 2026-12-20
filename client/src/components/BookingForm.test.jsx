@@ -57,4 +57,14 @@ describe('BookingForm', () => {
       expect(onBooked).toHaveBeenCalledWith(booked);
     });
   });
+
+  it('displays error message when api fails', async () => {
+    api.mockRejectedValueOnce(new Error('Slot unavailable'));
+
+    render(<BookingForm room={room} />);
+    fireEvent.change(screen.getByLabelText(/what is it for/i), { target: { value: 'Study group' } });
+    fireEvent.submit(screen.getByRole('button', { name: /book room/i }).closest('form'));
+
+    expect(await screen.findByText('Slot unavailable')).toBeInTheDocument();
+  });
 });
