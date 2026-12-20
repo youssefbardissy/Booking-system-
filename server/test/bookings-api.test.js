@@ -90,3 +90,13 @@ test('admin hall bookings are immediately approved', async t => {
   assert.equal(booking.userEmail, demoUser('admin').email);
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'approved');
 });
+
+test('mine returns only the authenticated owner bookings in descending start order', async t => {
+  const { api, create, payload, request } = await context(t);
+  const first = await create();
+  const later = await create(payload('A-101', slot(7, '12:00', '13:00')));
+  const staff = await loginAs(api, 'staff');
+  const other = await create(payload('A-201'), staff);
+  await request('get', '/mine').expect(200, { bookings: [later, first] });
+  await request('get', '/mine', staff).expect(200, { bookings: [other] });
+});
