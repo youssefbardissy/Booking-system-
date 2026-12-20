@@ -1,6 +1,7 @@
 ﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import BookingForm from './BookingForm';
+import { api } from '../api';
 
 vi.mock('../api', () => ({
   api: vi.fn(),
@@ -30,5 +31,30 @@ describe('BookingForm', () => {
     expect(screen.getByText(/hall bookings need admin approval/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('submits booking payload and calls onBooked on success', async () => {
+    const booked = { id: 99 };
+    api.mockResolvedValueOnce({ booking: booked });
+    const onBooked = vi.fn();
+
+    render(<BookingForm room={room} onBooked={onBooked} />);
+    fireEvent.change(screen.getByLabelText(/what is it for/i), { target: { value: 'Study group' } });
+    fireEvent.change(screen.getByLabelText(/people/i), { target: { value: '4' } });
+    fireEvent.submit(screen.getByRole('button', { name: /book room/i }).closest('form'));
+
+    await waitFor(() => {
+      expect(api).toHaveBeenCalledWith('/bookings', {
+        method: 'POST',
+        body: {
+          roomId: 1,
+          title: 'Study group',
+          attendees: 4,
+          start: '2026-12-20T10:00',
+          end: '2026-12-20T11:00',
+        },
+      });
+      expect(onBooked).toHaveBeenCalledWith(booked);
+    });
   });
 });
