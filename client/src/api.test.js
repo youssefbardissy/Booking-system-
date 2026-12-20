@@ -59,4 +59,17 @@ describe('api client requests', () => {
 
     await expect(api('/bookings/5', { method: 'DELETE' })).resolves.toBeNull();
   });
+
+  it('throws error with status on non-ok responses', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      status: 401,
+      ok: false,
+      json: async () => ({ error: 'Unauthorized' }),
+    });
+
+    await expect(api('/bookings')).rejects.toMatchObject({
+      message: 'Unauthorized',
+      status: 401,
+    });
+  });
 });
