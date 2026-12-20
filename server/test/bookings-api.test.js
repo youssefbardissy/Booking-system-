@@ -29,3 +29,12 @@ test('missing room or blank title returns 400 without inserting a booking', asyn
   }
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
 });
+
+test('disabled and unknown rooms cannot receive bookings', async t => {
+  const { db, payload, request } = await context(t);
+  const input = payload();
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ?').run(input.roomId);
+  await request('post').send(input).expect(404, { error: 'Room not found' });
+  await request('post').send({ ...input, roomId: -1 }).expect(404, { error: 'Room not found' });
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
+});
