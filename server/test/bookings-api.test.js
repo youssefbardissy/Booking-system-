@@ -119,3 +119,13 @@ test('admin can cancel another user pending hall reservation', async t => {
   await request('patch', '/' + booking.id + '/cancel', admin).expect(200, { booking: { ...booking, status: 'cancelled' } });
   await request('get', '/mine').expect(200, { bookings: [{ ...booking, status: 'cancelled' }] });
 });
+
+test('admin approval persists and keeps the hall slot reserved', async t => {
+  const { api, create, payload, request, db } = await context(t);
+  const hall = payload('Main Hall');
+  const booking = await create(hall);
+  const admin = await loginAs(api, 'admin');
+  await request('patch', '/' + booking.id + '/status', admin).send({ status: 'approved' }).expect(200, { booking: { ...booking, status: 'approved' } });
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'approved');
+  await request('post', '', admin).send(hall).expect(409);
+});
