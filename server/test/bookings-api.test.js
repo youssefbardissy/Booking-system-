@@ -161,3 +161,35 @@ test('only admins can review bookings and only pending decisions are accepted', 
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(pending.id).status, 'pending');
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(approved.id).status, 'approved');
 });
+
+test('admin summary counts active rooms, users, pending halls and only approved bookings today', async t => {
+  const { api, db, create, payload, request } = await context(t);
+  const admin = await loginAs(api, 'admin');
+  const rooms = db.prepare('SELECT COUNT(*) AS n FROM rooms WHERE is_active = 1').get().n;
+  const users = db.prepare('SELECT COUNT(*) AS n FROM users').get().n;
+  await request('get', '/stats/summary').expect(403);
+  await request('get', '/stats/summary', admin).expect(200, { rooms, users, pending: 0, today: 0 });
+  await create(payload('Main Hall'));
+  await create();
+  const user = db.prepare('SELECT id FROM users WHERE email = ?').get(demoUser('student').email);
+  const time = slot(0, '08:00', '09:00');
+  const insert = db.prepare('INSERT INTO bookings (room_id, user_id, title, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?)');
+  for (const status of ['approved', 'cancelled', 'rejected']) {
+    insert.run(roomByName(db, 'A-201').id, user.id, 'Today fixture', time.start, time.end, status);
+  }
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ?').run(roomByName(db, 'A-201').id);
+  await request('get', '/stats/summary', admin).expect(200, { rooms: rooms - 1, users, pending: 1, today: 1 });
+});
+
+test('admin booking lists expose all owners and filter status while students are denied', async t => {
+  const { api, create, payload, request } = await context(t);
+  const pending = await create(payload('Main Hall'));
+  const staff = await loginAs(api, 'staff');
+  const approved = await create(payload('A-101', slot(7, '12:00', '13:00')), staff);
+  const admin = await loginAs(api, 'admin');
+  await request('get').expect(403);
+  await request('get', '', admin).expect(200, { bookings: [approved, pending] });
+  await request('get', '?status=pending', admin).expect(200, { bookings: [pending] });
+  await request('get', '?status=approved', admin).expect(200, { bookings: [approved] });
+  await request('get', '?status=rejected', admin).expect(200, { bookings: [] });
+});
