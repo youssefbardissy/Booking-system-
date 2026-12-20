@@ -144,3 +144,20 @@ test('admin rejection releases the hall slot and keeps the rejected booking', as
     assert.equal(res.body.bookings.length, 2);
   });
 });
+
+test('only admins can review bookings and only pending decisions are accepted', async t => {
+  const { api, create, payload, request, db } = await context(t);
+  const pending = await create(payload('Main Hall'));
+  const approved = await create();
+  const admin = await loginAs(api, 'admin');
+  const staff = await loginAs(api, 'staff');
+  const path = '/' + pending.id + '/status';
+  for (const token of [undefined, staff]) {
+    await request('patch', path, token).send({ status: 'approved' }).expect(403);
+  }
+  await request('patch', path, admin).send({ status: 'cancelled' }).expect(400, { error: 'Status must be approved or rejected' });
+  await request('patch', '/' + approved.id + '/status', admin).send({ status: 'rejected' }).expect(400, { error: 'Only pending bookings can be reviewed' });
+  await request('patch', '/-1/status', admin).send({ status: 'approved' }).expect(404, { error: 'Booking not found' });
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(pending.id).status, 'pending');
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(approved.id).status, 'approved');
+});
