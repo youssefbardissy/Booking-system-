@@ -1,9 +1,10 @@
-﻿import { describe, it, expect, beforeEach } from 'vitest';
-import { getToken, setToken, fmtTime, TIME_SLOTS } from './api';
+﻿import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { getToken, setToken, fmtTime, TIME_SLOTS, api } from './api';
 
 describe('api token helpers', () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.restoreAllMocks();
   });
 
   it('stores, reads, and clears the auth token', () => {
@@ -24,5 +25,38 @@ describe('api date and slot helpers', () => {
     expect(TIME_SLOTS[0]).toBe('08:00');
     expect(TIME_SLOTS.at(-1)).toBe('22:00');
     expect(TIME_SLOTS).toHaveLength(29);
+  });
+});
+
+describe('api client requests', () => {
+  it('sends bearer token and JSON body on POST', async () => {
+    setToken('secret-jwt');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      status: 201,
+      ok: true,
+      json: async () => ({ booking: { id: 5 } }),
+    });
+
+    const res = await api('/bookings', { method: 'POST', body: { roomId: 1 } });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/bookings', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer secret-jwt',
+      },
+      body: JSON.stringify({ roomId: 1 }),
+    });
+    expect(res).toEqual({ booking: { id: 5 } });
+  });
+
+  it('returns null for 204 responses', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      status: 204,
+      ok: true,
+      json: async () => ({}),
+    });
+
+    await expect(api('/bookings/5', { method: 'DELETE' })).resolves.toBeNull();
   });
 });
