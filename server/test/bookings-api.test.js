@@ -56,3 +56,10 @@ test('adjacent classroom slots and simultaneous bookings in different rooms succ
   assert.equal(other.status, 'approved');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 3);
 });
+
+test('concurrent requests for one slot result in one booking and one conflict', async t => {
+  const { request, payload, db } = await context(t);
+  const results = await Promise.all([request('post').send(payload()), request('post').send(payload())]);
+  assert.deepEqual(results.map(r => r.status).sort(), [201, 409]);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
+});
