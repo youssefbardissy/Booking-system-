@@ -46,3 +46,13 @@ test('an approved booking blocks overlapping requests from another user', async 
   await request('post', '', staff).send(payload('A-101', slot(7, '10:30', '11:30'))).expect(409, { error: 'That room is already booked for part of this time' });
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
 });
+
+test('adjacent classroom slots and simultaneous bookings in different rooms succeed', async t => {
+  const { payload, create, db } = await context(t);
+  await create();
+  const adjacent = await create(payload('A-101', slot(7, '11:00', '12:00')));
+  const other = await create(payload('A-201'));
+  assert.equal(adjacent.status, 'approved');
+  assert.equal(other.status, 'approved');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 3);
+});
