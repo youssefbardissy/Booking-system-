@@ -100,3 +100,14 @@ test('mine returns only the authenticated owner bookings in descending start ord
   await request('get', '/mine').expect(200, { bookings: [later, first] });
   await request('get', '/mine', staff).expect(200, { bookings: [other] });
 });
+
+test('cancelling an owned booking releases its slot while preserving history', async t => {
+  const { api, create, payload, request, db } = await context(t);
+  const original = await create();
+  await request('patch', '/' + original.id + '/cancel').expect(200, { booking: { ...original, status: 'cancelled' } });
+  const staff = await loginAs(api, 'staff');
+  const replacement = await create(payload(), staff);
+  assert.notEqual(replacement.id, original.id);
+  assert.equal(replacement.status, 'approved');
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(original.id).status, 'cancelled');
+});
