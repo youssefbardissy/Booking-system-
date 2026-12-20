@@ -111,3 +111,11 @@ test('cancelling an owned booking releases its slot while preserving history', a
   assert.equal(replacement.status, 'approved');
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(original.id).status, 'cancelled');
 });
+
+test('admin can cancel another user pending hall reservation', async t => {
+  const { api, create, payload, request } = await context(t);
+  const booking = await create(payload('Main Hall'));
+  const admin = await loginAs(api, 'admin');
+  await request('patch', '/' + booking.id + '/cancel', admin).expect(200, { booking: { ...booking, status: 'cancelled' } });
+  await request('get', '/mine').expect(200, { bookings: [{ ...booking, status: 'cancelled' }] });
+});
