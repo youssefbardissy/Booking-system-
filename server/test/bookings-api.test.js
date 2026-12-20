@@ -81,3 +81,12 @@ test('student hall booking remains pending and blocks another request', async t 
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'pending');
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 1);
 });
+
+test('admin hall bookings are immediately approved', async t => {
+  const { api, create, payload, db } = await context(t);
+  const admin = await loginAs(api, 'admin');
+  const booking = await create(payload('Main Hall'), admin);
+  assert.equal(booking.status, 'approved');
+  assert.equal(booking.userEmail, demoUser('admin').email);
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'approved');
+});
