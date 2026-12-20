@@ -21,3 +21,11 @@ test('creation persists an approved classroom booking with the authenticated own
   const saved = db.prepare('SELECT room_id, user_id, title, status FROM bookings WHERE id = ?').get(booking.id);
   assert.deepEqual(saved, { room_id: input.roomId, user_id: user.id, title: input.title, status: 'approved' });
 });
+
+test('missing room or blank title returns 400 without inserting a booking', async t => {
+  const { db, payload, request } = await context(t);
+  for (const input of [{ ...payload(), roomId: undefined }, { ...payload(), title: '   ' }]) {
+    await request('post').send(input).expect(400, { error: 'Room and title are required' });
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
+});
