@@ -1,5 +1,5 @@
 ﻿import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import BookingForm from './BookingForm';
 
 vi.mock('../api', () => ({
@@ -9,6 +9,7 @@ vi.mock('../api', () => ({
 }));
 
 const room = { id: 1, name: 'Room A', capacity: 10, type: 'room' };
+const hall = { id: 2, name: 'Main Hall', capacity: 100, type: 'hall' };
 
 describe('BookingForm', () => {
   beforeEach(() => {
@@ -20,5 +21,14 @@ describe('BookingForm', () => {
     expect(screen.getByLabelText(/what is it for/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/date/i)).toHaveValue('2026-12-20');
     expect(screen.getByRole('button', { name: /book room/i })).toBeInTheDocument();
+  });
+
+  it('shows admin approval note for halls and triggers cancel callback', () => {
+    const onCancel = vi.fn();
+    render(<BookingForm room={hall} onCancel={onCancel} />);
+
+    expect(screen.getByText(/hall bookings need admin approval/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
