@@ -129,3 +129,18 @@ test('admin approval persists and keeps the hall slot reserved', async t => {
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(booking.id).status, 'approved');
   await request('post', '', admin).send(hall).expect(409);
 });
+
+test('admin rejection releases the hall slot and keeps the rejected booking', async t => {
+  const { api, create, payload, request } = await context(t);
+  const hall = payload('Main Hall');
+  const original = await create(hall);
+  const admin = await loginAs(api, 'admin');
+  await request('patch', '/' + original.id + '/status', admin).send({ status: 'rejected' }).expect(200, { booking: { ...original, status: 'rejected' } });
+  const replacement = await create(hall);
+  assert.notEqual(replacement.id, original.id);
+  assert.equal(replacement.status, 'pending');
+  await request('get', '/mine').expect(200).then(res => {
+    assert.equal(res.body.bookings.find(b => b.id === original.id).status, 'rejected');
+    assert.equal(res.body.bookings.length, 2);
+  });
+});
