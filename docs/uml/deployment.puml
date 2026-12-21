@@ -1,0 +1,43 @@
+@startuml
+title Nile Rooms - deployment
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam nodesep 40
+skinparam ranksep 50
+
+actor "Student / Staff / Admin" as user
+
+node "User device" as device {
+  node "Web browser" as browser {
+    artifact "React SPA\n(index.html + JS bundle)" as spa
+  }
+}
+
+cloud "GitHub" as gh {
+  artifact "youssefbardissy/Booking-system-\nbranch: main (ruleset: PR + 1 approval + ci)" as repo
+  node "GitHub Actions runner\nubuntu-latest, Node 22" as runner {
+    component "ci workflow\nserver tests + coverage\nclient lint, tests, build" as ci
+  }
+}
+
+cloud "Railway (EU)" as railway {
+  node "Railway edge\nHTTPS *.up.railway.app" as edge
+  node "Container: Node 22\nTZ=Africa/Cairo, NODE_ENV=production" as container {
+    component "Express server\n(server/src/index.js)" as api
+    artifact "client/dist\n(static files)" as dist
+    database "SQLite file\nDB_PATH (better-sqlite3)" as db
+  }
+  storage "Volume\n(keeps DB_PATH across deploys)" as vol
+}
+
+user --> browser
+browser --> edge : HTTPS\nGET /, POST /api/*\nJWT in Authorization header
+edge --> api : HTTP on $PORT
+api --> dist : express.static + SPA fallback
+api --> db : SQL (WAL)
+db ..> vol : stored on
+
+repo --> ci : on push / pull_request
+ci ..> repo : ci status check
+repo --> container : on push to main,\nafter ci passes\nnpm ci + vite build, npm start
+@enduml
