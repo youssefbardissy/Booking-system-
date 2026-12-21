@@ -15,8 +15,11 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, []);
 
-  const signIn = async (email, password) => {
+  const signIn = async (email, password, adminOnly = false) => {
     const d = await api('/auth/login', { method: 'POST', body: { email, password } });
+    if (adminOnly && d.user.role !== 'admin') {
+      throw new Error('Administrator access is required.');
+    }
     setToken(d.token);
     setUser(d.user);
   };
