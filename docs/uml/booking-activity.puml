@@ -7,12 +7,12 @@ if (Valid auth, hours, capacity & no overlap?) then (yes)
     :Create booking with status = pending;
     :Admin reviews request;
     if (Approved?) then (yes)
-      :Status = confirmed;
+      :Status = approved;
     else (no)
       :Status = rejected;
     endif
   else (no)
-    :Create booking with status = confirmed;
+    :Create booking with status = approved;
   endif
   :Show confirmation in UI;
 else (no)
