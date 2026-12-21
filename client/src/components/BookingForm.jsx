@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { api, TIME_SLOTS, todayStr } from '../api';
 
 export default function BookingForm({ room, initial = {}, onBooked, onCancel }) {
@@ -68,8 +68,9 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
       {error && <p className="error">{error}</p>}
       <div className="row end">
         {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
-        <button className="btn" disabled={busy}>{busy ? 'Booking…' : 'Book room'}</button>
+        <button className="btn" disabled={busy}>{busy ? 'Booking...' : 'Book room'}</button>
       </div>
     </form>
   );
 }
+
