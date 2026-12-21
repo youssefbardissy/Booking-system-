@@ -133,3 +133,7 @@ Reading guides: [docs/uml/README.md](docs/uml/README.md) for the database, [docs
 - **Phase 2:** automated tests (unit + API), UML diagrams, CI/CD with GitHub Actions, deployment
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how we work on GitHub.
+
+### Behavioral & Use Case Diagrams
+- ![Use Case Diagram](docs/uml/use-case.png)
+- ![Booking Activity Diagram](docs/uml/booking-activity.png)
