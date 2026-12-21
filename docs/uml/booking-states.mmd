@@ -13,19 +13,19 @@ stateDiagram-v2
 
   state choose <<choice>>
   request --> choose: valid and free
-  choose --> pending: hall, booked by student or staff
-  choose --> approved: any other room, or booked by an admin
+  choose --> approved: room is not a hall,<br/>or booked by an admin
+  choose --> pending: hall booked by<br/>student or staff
 
-  pending --> approved: admin approves
+  pending --> approved: admin<br/>approves
   pending --> rejected: admin rejects
-  pending --> cancelled: owner or admin cancels, before it starts
-  approved --> cancelled: owner or admin cancels, before it starts
+  pending --> cancelled: owner or admin cancels,<br/>before it starts
+  approved --> cancelled: owner or admin cancels,<br/>before it starts
 
   rejected --> [*]
   cancelled --> [*]
-  approved --> [*]: time passes
+  approved --> [*]: end time passes<br/>(stays approved, listed<br/>under History)
 
-  note right of approved
+  note right of pending
     Only pending and approved bookings
     block the slot for other requests.
   end note

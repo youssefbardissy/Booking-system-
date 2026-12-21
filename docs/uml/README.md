@@ -56,3 +56,5 @@ statuses a booking can have. Halls booked by students or staff start as
 `pending` until an admin approves or rejects them; every other booking starts
 as `approved`. Owners and admins can cancel a pending or approved booking
 before it starts. Only `pending` and `approved` bookings block the slot.
+There is no separate "completed" status: a booking whose end time has passed
+keeps `approved` and is listed under History in My bookings.
