@@ -1,0 +1,31 @@
+---
+title: Nile Rooms - booking status (state diagram)
+---
+stateDiagram-v2
+  direction TB
+
+  state "Request" as request
+  [*] --> request: POST /api/bookings
+  note left of request
+    Slot, attendees and conflicts are checked first.
+    A refused request (400 / 404 / 409) never becomes a booking.
+  end note
+
+  state choose <<choice>>
+  request --> choose: valid and free
+  choose --> approved: room is not a hall,<br/>or booked by an admin
+  choose --> pending: hall booked by<br/>student or staff
+
+  pending --> approved: admin<br/>approves
+  pending --> rejected: admin rejects
+  pending --> cancelled: owner or admin cancels,<br/>before it starts
+  approved --> cancelled: owner or admin cancels,<br/>before it starts
+
+  rejected --> [*]
+  cancelled --> [*]
+  approved --> [*]: end time passes<br/>(stays approved, listed<br/>under History)
+
+  note right of pending
+    Only pending and approved bookings
+    block the slot for other requests.
+  end note
