@@ -117,3 +117,8 @@ tr.inactive td { color: var(--muted); }
   .row > label { flex: 1 1 45%; }
   table { font-size: 0.82rem; }
 }
+
+@media (max-width: 640px) {
+  .topbar { flex-wrap: wrap; gap: 0.5rem; }
+  .topbar nav { flex-wrap: wrap; width: 100%; }
+}
