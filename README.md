@@ -83,6 +83,8 @@ npm test
 
 The server tests run with Node's built-in runner and Supertest, each test file on its own in-memory database. No server needs to be running. They cover the booking rules (`server/test/booking-rules.test.js`), the auth secret, the test setup itself, and regression tests for fixed bugs. See [server/test/README.md](server/test/README.md) to write one.
 
+**Live site QA:** the manual checklist ([docs/qa-checklist.md](docs/qa-checklist.md)) passed 25/25 on the deployed site on 21 Dec 2026, see [the results](docs/qa-results-2026-12-21.md).
+
 ## API
 
 All routes except register/login need `Authorization: Bearer <token>`. [docs/uml/server-design.md](docs/uml/server-design.md) has the class diagram and the step-by-step flow of creating a booking.
