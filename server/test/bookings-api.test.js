@@ -205,3 +205,15 @@ test('all booking endpoints require a valid session before accessing data', asyn
   }
   assert.deepEqual(db.prepare('SELECT id, status FROM bookings').all(), [{ id: booking.id, status: 'pending' }]);
 });
+
+test('past bookings cannot be cancelled even by their owner or an admin', async t => {
+  const { api, db, request } = await context(t);
+  const user = db.prepare('SELECT id FROM users WHERE email = ?').get(demoUser('student').email);
+  const time = slot(-1, '10:00', '11:00');
+  const info = db.prepare('INSERT INTO bookings (room_id, user_id, title, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, ?)').run(roomByName(db, 'A-101').id, user.id, 'Past fixture', time.start, time.end, 'approved');
+  const admin = await loginAs(api, 'admin');
+  for (const token of [undefined, admin]) {
+    await request('patch', '/' + info.lastInsertRowid + '/cancel', token).expect(400, { error: 'Past bookings cannot be cancelled' });
+  }
+  assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(info.lastInsertRowid).status, 'approved');
+});
