@@ -217,3 +217,13 @@ test('past bookings cannot be cancelled even by their owner or an admin', async 
   }
   assert.equal(db.prepare('SELECT status FROM bookings WHERE id = ?').get(info.lastInsertRowid).status, 'approved');
 });
+
+test('cancelling a missing booking returns 404 without changing another reservation', async t => {
+  const { api, db, create, request } = await context(t);
+  const booking = await create();
+  const admin = await loginAs(api, 'admin');
+  for (const token of [undefined, admin]) {
+    await request('patch', '/-1/cancel', token).expect(404, { error: 'Booking not found' });
+  }
+  assert.deepEqual(db.prepare('SELECT id, status FROM bookings').all(), [{ id: booking.id, status: 'approved' }]);
+});
