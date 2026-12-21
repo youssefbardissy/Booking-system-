@@ -33,8 +33,17 @@ jobs:
       - name: Install client
         run: npm --prefix client ci
 
-      - name: Server tests
-        run: npm --prefix server test
+      # Fails the job if a test fails, and puts the coverage table on the run's summary page.
+      - name: Server tests with coverage
+        working-directory: server
+        shell: bash
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          status=0
+          node --test --experimental-test-coverage --test-coverage-include='src/**' --test-reporter=spec 'test/**/*.test.js' | tee coverage.txt || status=$?
+          sed -n '/start of coverage report/,$p' coverage.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          exit $status
 
       - name: Client lint
         run: npm --prefix client run lint
