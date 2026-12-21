@@ -1,4 +1,4 @@
-﻿@startuml
+@startuml
 start
 :User opens room & fills BookingForm;
 :Submit booking request (POST /api/bookings);
