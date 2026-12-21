@@ -67,12 +67,13 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
       {room.type === 'hall' && <p className="note small">Hall bookings need admin approval.</p>}
       {error && <p className="error" role="alert" aria-live="polite">{error}</p>}
       <div className="row end">
-        {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
+        {onCancel && <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>Cancel</button>}
         <button className="btn" disabled={busy}>{busy ? 'Booking...' : 'Book room'}</button>
       </div>
     </form>
   );
 }
+
 
 
 
