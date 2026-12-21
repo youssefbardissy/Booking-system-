@@ -227,3 +227,25 @@ test('cancelling a missing booking returns 404 without changing another reservat
   }
   assert.deepEqual(db.prepare('SELECT id, status FROM bookings').all(), [{ id: booking.id, status: 'approved' }]);
 });
+
+test('booking API accepts exact slot limits and rejects invalid time boundaries without writes', async t => {
+  const { create, request, payload, db } = await context(t);
+  const limits = [
+    ['07:30', '08:00', 'Rooms can only be booked between 8:00 and 22:00'],
+    ['21:30', '22:30', 'Rooms can only be booked between 8:00 and 22:00'],
+    ['10:00', '14:30', 'A booking cannot be longer than 4 hours'],
+    ['10:15', '11:00', 'Bookings must start and end on the hour or half hour'],
+    ['11:00', '10:00', 'End time must be after start time'],
+  ];
+  for (const [start, end, error] of limits) {
+    await request('post').send(payload('A-101', slot(7, start, end))).expect(400, { error });
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 0);
+  for (const [start, end] of [['08:00', '12:00'], ['21:30', '22:00']]) {
+    const input = payload('A-101', slot(7, start, end));
+    const booking = await create(input);
+    assert.equal(booking.start, input.start);
+    assert.equal(booking.end, input.end);
+  }
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bookings').get().n, 2);
+});
