@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Africa/Cairo
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+
+      # better-sqlite3 ships a ready-made binary, so its build script is not needed.
+      - name: Install server
+        run: npm --prefix server ci --ignore-scripts
+
+      - name: Install client
+        run: npm --prefix client ci
+
+      - name: Server tests
+        run: npm --prefix server test
+
+      - name: Client lint
+        run: npm --prefix client run lint
+
+      # Skipped until the client gets a "test" script, then runs by itself.
+      - name: Client tests
+        run: npm --prefix client run test --if-present
+
+      - name: Client build
+        run: npm --prefix client run build
