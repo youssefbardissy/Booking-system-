@@ -41,11 +41,6 @@ export default function Login() {
       <p className="muted small">
         No account? <Link to="/register">Create one</Link>
       </p>
-      <div className="demo small">
-        <strong>Demo accounts</strong>
-        <div>student@nu.edu.eg / student123</div>
-        <div>admin@nu.edu.eg / admin123</div>
-      </div>
     </div>
   );
 }
