@@ -37,7 +37,7 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
   };
 
   return (
-    <form onSubmit={submit} className="stack">
+    <form onSubmit={submit} aria-busy={busy} className="stack">
       <label>
         What is it for?
         <input value={form.title} onChange={set('title')} placeholder="e.g. CSCI313 study group" required />
@@ -73,5 +73,6 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
     </form>
   );
 }
+
 
 
