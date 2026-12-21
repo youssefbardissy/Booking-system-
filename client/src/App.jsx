@@ -23,6 +23,7 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="logo">NR</span> Nile Rooms
+          {!user && <NavLink className="btn ghost small" to="/admin/login">Admin Login</NavLink>}
         </div>
         {user && (
           <nav>
@@ -39,7 +40,8 @@ export default function App() {
 
       <main className="container">
         <Routes>
-          <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
+          <Route path="/login" element={user ? <Navigate to="/" /> : <Login key="student" />} />
+          <Route path="/admin/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace /> : <Login key="admin" adminOnly />} />
           <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
           <Route path="/" element={<Protected><Rooms /></Protected>} />
           <Route path="/rooms/:id" element={<Protected><RoomDetail /></Protected>} />
@@ -51,5 +53,4 @@ export default function App() {
     </>
   );
 }
-
 
