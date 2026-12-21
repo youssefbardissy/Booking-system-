@@ -48,3 +48,14 @@ their own bookings. Only admins approve hall requests and manage rooms.
 
 **Booking activity diagram** ([source](booking-activity.puml)): the path of one
 booking request through validation, the conflict check and hall approval.
+
+## Deployment
+
+![Deployment diagram](deployment.png)
+
+**Deployment diagram** ([source](deployment.puml)): how the live site runs.
+The browser reaches Railway's edge over HTTPS. One Node 22 container runs
+Express, which serves both `/api` and the built React app from `client/dist`.
+The SQLite file at `DB_PATH` sits on a Railway volume, so bookings survive
+redeploys. A push to `main` runs the `ci` workflow on GitHub Actions, and
+Railway deploys only after `ci` passes.
