@@ -48,3 +48,11 @@ their own bookings. Only admins approve hall requests and manage rooms.
 
 **Booking activity diagram** ([source](booking-activity.puml)): the path of one
 booking request through validation, the conflict check and hall approval.
+
+![Booking status state diagram](booking-states.png)
+
+**Booking status state diagram** ([source](booking-states.mmd)): the four
+statuses a booking can have. Halls booked by students or staff start as
+`pending` until an admin approves or rejects them; every other booking starts
+as `approved`. Owners and admins can cancel a pending or approved booking
+before it starts. Only `pending` and `approved` bookings block the slot.

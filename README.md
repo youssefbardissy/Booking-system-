@@ -129,6 +129,7 @@ Two bookings conflict when they are in the same room, both `pending`/`approved`,
 | Use cases (student, staff, admin) | [use-case.png](docs/uml/use-case.png) | [use-case.puml](docs/uml/use-case.puml) |
 | Booking a room (activity) | [booking-activity.png](docs/uml/booking-activity.png) | [booking-activity.puml](docs/uml/booking-activity.puml) |
 | Deployment | [deployment-diagram.png](docs/uml/deployment-diagram.png) | [deployment-diagram.mmd](docs/uml/deployment-diagram.mmd) |
+| Booking status (state) | [booking-states.png](docs/uml/booking-states.png) | [booking-states.mmd](docs/uml/booking-states.mmd) |
 
 Reading guides: [docs/uml/README.md](docs/uml/README.md) for the database, [docs/uml/server-design.md](docs/uml/server-design.md) for the class and sequence diagrams.
 
