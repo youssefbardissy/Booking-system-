@@ -3,7 +3,7 @@ start
 :User opens room & fills BookingForm;
 :Submit booking request (POST /api/bookings);
 if (Valid auth, hours, capacity & no overlap?) then (yes)
-  if (Room type == hall?) then (yes)
+  if (Hall booked by a student or staff?) then (yes)
     :Create booking with status = pending;
     :Admin reviews request;
     if (Approved?) then (yes)
