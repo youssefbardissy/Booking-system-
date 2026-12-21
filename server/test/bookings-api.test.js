@@ -193,3 +193,15 @@ test('admin booking lists expose all owners and filter status while students are
   await request('get', '?status=approved', admin).expect(200, { bookings: [approved] });
   await request('get', '?status=rejected', admin).expect(200, { bookings: [] });
 });
+
+test('all booking endpoints require a valid session before accessing data', async t => {
+  const { api, db, create, payload } = await context(t);
+  const booking = await create(payload('Main Hall'));
+  const routes = [['get', '/mine'], ['get', ''], ['get', '/stats/summary'], ['post', ''], ['patch', '/' + booking.id + '/cancel'], ['patch', '/' + booking.id + '/status']];
+  for (const [method, path] of routes) {
+    const call = () => api[method]('/api/bookings' + path);
+    await call().expect(401, { error: 'Not signed in' });
+    await call().set('Authorization', bearer('invalid-token')).expect(401, { error: 'Session expired, please sign in again' });
+  }
+  assert.deepEqual(db.prepare('SELECT id, status FROM bookings').all(), [{ id: booking.id, status: 'pending' }]);
+});
