@@ -1,0 +1,30 @@
+---
+title: Nile Rooms - deployment diagram
+---
+flowchart LR
+  subgraph device["«device» Laptop or phone"]
+    subgraph browser["«execution environment» Web browser"]
+      spa["«artifact»<br/>React app"]
+    end
+  end
+
+  subgraph github["«node» GitHub"]
+    repo["«artifact»<br/>main branch"]
+    ci["«component»<br/>GitHub Actions CI<br/>tests, lint, build"]
+    repo -->|"push / pull request"| ci
+  end
+
+  subgraph render["«node» Render web service (free plan)"]
+    subgraph node["«execution environment» Node.js 22"]
+      api["«component»<br/>Express server<br/>serves /api and the client"]
+      dist["«artifact»<br/>client/dist<br/>built React app"]
+    end
+    env["«configuration»<br/>NODE_ENV, JWT_SECRET, TZ"]
+    db[("«artifact»<br/>nilerooms.db<br/>SQLite, resets on restart")]
+    api -->|"static files"| dist
+    api -->|"better-sqlite3"| db
+    env -.-> api
+  end
+
+  spa -->|"HTTPS, JSON + JWT"| api
+  ci -->|"checks pass: auto-deploy main"| render
