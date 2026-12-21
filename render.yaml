@@ -1,0 +1,24 @@
+# Render Blueprint: one web service, the Express server also serves the built client.
+services:
+  - type: web
+    name: nile-rooms
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # Deploy main only after the CI workflow passes.
+    autoDeployTrigger: checksPass
+    # --include=dev: NODE_ENV=production would otherwise skip Vite, which the build needs.
+    buildCommand: npm --prefix server ci --ignore-scripts && npm --prefix client ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Africa/Cairo
+      # Render creates a random secret, so it never appears in the repo.
+      - key: JWT_SECRET
+        generateValue: true

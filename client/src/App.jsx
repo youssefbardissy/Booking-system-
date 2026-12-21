@@ -1,4 +1,4 @@
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
+﻿import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -9,7 +9,7 @@ import Admin from './pages/Admin';
 
 function Protected({ children, admin }) {
   const { user, loading } = useAuth();
-  if (loading) return <p className="muted center">Loading…</p>;
+  if (loading) return <p className="muted center" role="status" aria-live="polite">Loading...</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (admin && user.role !== 'admin') return <Navigate to="/" replace />;
   return children;
@@ -51,3 +51,5 @@ export default function App() {
     </>
   );
 }
+
+

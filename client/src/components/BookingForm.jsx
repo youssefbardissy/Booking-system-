@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { api, TIME_SLOTS, todayStr } from '../api';
 
 export default function BookingForm({ room, initial = {}, onBooked, onCancel }) {
@@ -37,7 +37,7 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
   };
 
   return (
-    <form onSubmit={submit} className="stack">
+    <form onSubmit={submit} aria-busy={busy} className="stack">
       <label>
         What is it for?
         <input value={form.title} onChange={set('title')} placeholder="e.g. CSCI313 study group" required />
@@ -65,11 +65,15 @@ export default function BookingForm({ room, initial = {}, onBooked, onCancel }) 
         </label>
       </div>
       {room.type === 'hall' && <p className="note small">Hall bookings need admin approval.</p>}
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert" aria-live="polite">{error}</p>}
       <div className="row end">
-        {onCancel && <button type="button" className="btn ghost" onClick={onCancel}>Cancel</button>}
-        <button className="btn" disabled={busy}>{busy ? 'Booking…' : 'Book room'}</button>
+        {onCancel && <button type="button" className="btn ghost" onClick={onCancel} disabled={busy}>Cancel</button>}
+        <button className="btn" disabled={busy}>{busy ? 'Booking...' : 'Book room'}</button>
       </div>
     </form>
   );
 }
+
+
+
+
