@@ -129,3 +129,7 @@ tr.inactive td { color: var(--muted); }
 
 .error { padding: 0.5rem 0.75rem; border-radius: 6px; }
 .muted.center { padding: 2rem 1rem; text-align: center; }
+
+@media (max-width: 640px) {
+  .btn { min-height: 40px; justify-content: center; }
+}
