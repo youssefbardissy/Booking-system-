@@ -1,0 +1,23 @@
+@startuml
+start
+:User opens room & fills BookingForm;
+:Submit booking request (POST /api/bookings);
+if (Valid auth, hours, capacity & no overlap?) then (yes)
+  if (Hall booked by a student or staff?) then (yes)
+    :Create booking with status = pending;
+    :Admin reviews request;
+    if (Approved?) then (yes)
+      :Status = approved;
+    else (no)
+      :Status = rejected;
+    endif
+  else (no)
+    :Create booking with status = approved;
+  endif
+  :Show confirmation in UI;
+else (no)
+  :Return 400/409/401 error;
+  :Display error message in form;
+endif
+stop
+@enduml

@@ -124,6 +124,8 @@ Two bookings conflict when they are in the same room, both `pending`/`approved`,
 | Database (ER) | [er-diagram.png](docs/uml/er-diagram.png) | [er-diagram.drawio](docs/uml/er-diagram.drawio) |
 | Server classes | [class-diagram.png](docs/uml/class-diagram.png) | [class-diagram.mmd](docs/uml/class-diagram.mmd) |
 | Creating a booking (sequence) | [sequence-create-booking.png](docs/uml/sequence-create-booking.png) | [sequence-create-booking.mmd](docs/uml/sequence-create-booking.mmd) |
+| Use cases (student, staff, admin) | [use-case.png](docs/uml/use-case.png) | [use-case.puml](docs/uml/use-case.puml) |
+| Booking a room (activity) | [booking-activity.png](docs/uml/booking-activity.png) | [booking-activity.puml](docs/uml/booking-activity.puml) |
 | Deployment | [deployment-diagram.png](docs/uml/deployment-diagram.png) | [deployment-diagram.mmd](docs/uml/deployment-diagram.mmd) |
 
 Reading guides: [docs/uml/README.md](docs/uml/README.md) for the database, [docs/uml/server-design.md](docs/uml/server-design.md) for the class and sequence diagrams.
