@@ -22,3 +22,14 @@ have zero or more bookings (`0..*`). The two links are
 The [class diagram](class-diagram.png) and the
 [create-booking sequence diagram](sequence-create-booking.png) are explained in
 [server-design.md](server-design.md).
+
+## Deployment
+
+![Nile Rooms deployment diagram](deployment-diagram.png)
+
+[Editable source](deployment-diagram.mmd) · [Full-size PNG](deployment-diagram.png)
+
+One Render web service runs the Express server, which answers `/api` and also
+serves the built React app. The SQLite file lives on the service's temporary
+disk, so it resets on restart and the demo data is seeded again. Render deploys
+`main` after the GitHub Actions checks pass.
