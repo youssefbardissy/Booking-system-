@@ -26,4 +26,14 @@ describe('App routing and auth guard', () => {
     );
     expect(screen.getByText(/loading/i)).toBeInTheDocument();
   });
+
+  it('redirects unauthenticated users from protected routes to login', () => {
+    useAuth.mockReturnValue({ user: null, loading: false, signOut: vi.fn() });
+    render(
+      <MemoryRouter initialEntries={['/bookings']}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
 });
