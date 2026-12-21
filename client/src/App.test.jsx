@@ -36,4 +36,18 @@ describe('App routing and auth guard', () => {
     );
     expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
+
+  it('redirects non-admin users away from admin route', () => {
+    useAuth.mockReturnValue({
+      user: { name: 'Omar', role: 'student' },
+      loading: false,
+      signOut: vi.fn(),
+    });
+    render(
+      <MemoryRouter initialEntries={['/admin']}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('Rooms Page')).toBeInTheDocument();
+  });
 });
