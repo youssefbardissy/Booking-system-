@@ -64,5 +64,13 @@ module.exports = function reportRoutes(db) {
     res.json({ reports: rows.map(toReport) });
   });
 
+  router.patch('/:id/resolve', requireRole('admin'), (req, res) => {
+    const report = getReport(req.params.id);
+    if (!report) return res.status(404).json({ error: 'Report not found' });
+    if (report.status !== 'open') return res.status(400).json({ error: 'Only open reports can be resolved' });
+    db.prepare("UPDATE room_reports SET status = 'resolved', resolved_at = datetime('now') WHERE id = ?").run(report.id);
+    res.json({ report: toReport(getReport(report.id)) });
+  });
+
   return router;
 };
