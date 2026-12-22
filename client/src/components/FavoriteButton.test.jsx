@@ -19,4 +19,11 @@ describe('FavoriteButton', () => {
     await waitFor(() => expect(star()).toHaveAttribute('aria-pressed', 'false'));
     expect(api).toHaveBeenLastCalledWith('/favorites/7', { method: 'DELETE' });
   });
+  it('keeps the star unchanged and shows the error when saving fails', async () => {
+    api.mockRejectedValue(Error('Network unavailable'));
+    render(<FavoriteButton room={room} />);
+    fireEvent.click(star());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
+    expect(star()).toHaveAttribute('aria-pressed', 'false');
+  });
 });
