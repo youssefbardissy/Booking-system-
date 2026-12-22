@@ -29,6 +29,14 @@ module.exports = function reportRoutes(db) {
 
   const getReport = (id) => db.prepare(`${SELECT} WHERE p.id = ?`).get(id);
 
+  // Number of open reports for one room, shown on the room page.
+  router.get('/room/:roomId', (req, res) => {
+    const { n } = db
+      .prepare("SELECT COUNT(*) n FROM room_reports WHERE room_id = ? AND status = 'open'")
+      .get(req.params.roomId);
+    res.json({ open: n });
+  });
+
   // The signed-in user's own reports, newest first.
   router.get('/mine', (req, res) => {
     const rows = db.prepare(`${SELECT} WHERE p.user_id = ? ORDER BY p.id DESC`).all(req.user.id);
