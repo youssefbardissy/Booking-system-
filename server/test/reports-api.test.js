@@ -1,0 +1,27 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createTestContext, loginAs, bearer, roomByName } = require('./helpers');
+
+async function setup(t) {
+  const { api, db } = createTestContext();
+  t.after(() => db.close());
+  const student = await loginAs(api, 'student');
+  const admin = await loginAs(api, 'admin');
+  const as = (token) => ({
+    get: (path) => api.get('/api/reports' + path).set('Authorization', bearer(token)),
+    post: (body) => api.post('/api/reports').set('Authorization', bearer(token)).send(body),
+    patch: (path) => api.patch('/api/reports' + path).set('Authorization', bearer(token)),
+  });
+  const room = roomByName(db, 'A-101');
+  const report = { roomId: room.id, category: 'equipment', description: 'Projector does not turn on' };
+  return { api, db, room, report, student: as(student), admin: as(admin) };
+}
+
+test('a student report is saved as open with the room and reporter', async (t) => {
+  const { student, report, room } = await setup(t);
+  const { body } = await student.post(report).expect(201);
+  assert.equal(body.report.status, 'open');
+  assert.equal(body.report.roomId, room.id);
+  assert.equal(body.report.roomName, 'A-101');
+  assert.equal(body.report.userName, 'Student Demo');
+});
