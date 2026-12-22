@@ -282,3 +282,11 @@ th, td { padding: .85rem; }
 .booking-item p { margin: .15rem 0 0; }
 .booking-item a { font-weight: 650; }
 @media(max-width: 640px) { .booking-item { grid-template-columns: 1fr 1fr; align-items: start; } .booking-item > .btn { align-self: end; justify-self: end; } }
+
+.admin-tools { flex-wrap: wrap; margin-bottom: 1rem; }
+.admin-tools nav { display: flex; flex-wrap: wrap; gap: .75rem; }
+.admin-tools nav a { padding: .6rem .9rem; border: 1px solid var(--line); border-radius: 8px; background: white; text-decoration: none; font-weight: 600; font-size: .9rem; }
+.admin-room-form { background: var(--bg); padding: 1rem; border-radius: 10px; margin-bottom: 1.25rem; }
+.admin-room-form fieldset { border: 0; padding: 0; min-width: 0; margin: 0; }
+.admin-room-form legend { font-weight: 700; padding: 0 0 .8rem; }
+.admin-room-form fieldset:disabled { opacity: .7; }
