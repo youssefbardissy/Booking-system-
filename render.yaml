@@ -1,3 +1,5 @@
+# Alternative setup for Render. The live site runs on Railway,
+# which does not read this file.
 # Render Blueprint: one web service, the Express server also serves the built client.
 services:
   - type: web
