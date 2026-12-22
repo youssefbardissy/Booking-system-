@@ -118,6 +118,7 @@ users     (id, name, email UNIQUE, password_hash, role, created_at)
 rooms     (id, name UNIQUE, building, capacity, type, equipment, is_active)
 bookings  (id, room_id → rooms, user_id → users, title, attendees,
            start_time, end_time, status, created_at)
+favorites (user_id → users, room_id → rooms, created_at)
 ```
 
 Two bookings conflict when they are in the same room, both `pending`/`approved`, and `a.start < b.end AND a.end > b.start`.
