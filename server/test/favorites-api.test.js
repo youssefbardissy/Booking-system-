@@ -56,3 +56,11 @@ test('each user has a separate favorites list', async (t) => {
   assert.deepEqual(await ids(admin), []);
   assert.deepEqual(await ids(), [room.id]);
 });
+
+test('search results mark only the saved rooms', async (t) => {
+  const { db, send } = await setup(t);
+  const room = roomByName(db, 'A-101');
+  await send('put', `/api/favorites/${room.id}`).expect(204);
+  const { body } = await send('get', '/api/rooms').expect(200);
+  assert.deepEqual(body.rooms.filter((r) => r.isFavorite).map((r) => r.name), ['A-101']);
+});
