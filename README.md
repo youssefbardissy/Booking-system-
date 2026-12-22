@@ -10,6 +10,7 @@ A room booking system for Nile University. Students and staff find a free classr
 |---|---|
 | Accounts | Register, sign in (JWT), roles: `student`, `staff`, `admin` |
 | Find a room | Filter by date/time, building, type and minimum seats; each room shows **Free / Taken** for the chosen slot |
+| Favorites | Save rooms with a star and search only those |
 | Room page | Day timeline of existing bookings + booking form |
 | Booking rules | 08:00–22:00 only, 30-minute steps, max 4 hours, no past times, attendees ≤ capacity, **no overlapping bookings** (checked inside a DB transaction) |
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
