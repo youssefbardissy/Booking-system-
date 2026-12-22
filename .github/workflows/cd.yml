@@ -1,0 +1,74 @@
+name: CD
+
+# Deploys main to Railway after the CI workflow passes on it.
+#
+# Needs, in Settings > Secrets and variables > Actions:
+#   secret   RAILWAY_TOKEN    project token from Railway (Project Settings > Tokens, production environment)
+#   variable RAILWAY_SERVICE  name of the Railway service to deploy
+#   variable PRODUCTION_URL   optional, defaults to the current Railway URL
+# Until RAILWAY_TOKEN is set, the deploy steps are skipped and the run stays green.
+#
+# Use this or Railway's own GitHub auto deploy, not both, or every merge deploys twice.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Only after a successful CI run for a push to main (not a PR), or when started by hand.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      PRODUCTION_URL: ${{ vars.PRODUCTION_URL || 'https://booking-system-production-b84cb7f9.up.railway.app' }}
+    steps:
+      - name: Skip when Railway is not configured
+        if: env.RAILWAY_TOKEN == ''
+        run: echo "::notice::RAILWAY_TOKEN is not set, so nothing was deployed."
+
+      # Deploy exactly the commit CI tested.
+      - uses: actions/checkout@v4
+        if: env.RAILWAY_TOKEN != ''
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        if: env.RAILWAY_TOKEN != ''
+        with:
+          node-version: 22
+
+      - name: Install Railway CLI
+        if: env.RAILWAY_TOKEN != ''
+        run: npm install --global @railway/cli
+
+      # --ci streams the build logs and fails the job if the Railway build fails.
+      - name: Deploy to Railway
+        if: env.RAILWAY_TOKEN != ''
+        run: railway up --ci ${RAILWAY_SERVICE:+--service "$RAILWAY_SERVICE"}
+
+      - name: Check the live site
+        if: env.RAILWAY_TOKEN != ''
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS "$PRODUCTION_URL/api/health"; then echo; echo "Healthy: $PRODUCTION_URL"; exit 0; fi
+            sleep 15
+          done
+          echo "::error::$PRODUCTION_URL/api/health did not answer after 5 minutes"
+          exit 1
