@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireRole } = require('../middleware/auth');
 const { validateReport } = require('../services/reportRules');
 
 const SELECT = `
@@ -53,6 +53,15 @@ module.exports = function reportRoutes(db) {
       .prepare('INSERT INTO room_reports (room_id, user_id, category, description) VALUES (?, ?, ?, ?)')
       .run(room.id, req.user.id, category, String(description).trim());
     res.status(201).json({ report: toReport(getReport(info.lastInsertRowid)) });
+  });
+
+  // ---- Admin ----
+  router.get('/', requireRole('admin'), (req, res) => {
+    const { status } = req.query;
+    const rows = status
+      ? db.prepare(`${SELECT} WHERE p.status = ? ORDER BY p.id DESC`).all(status)
+      : db.prepare(`${SELECT} ORDER BY p.id DESC`).all();
+    res.json({ reports: rows.map(toReport) });
   });
 
   return router;
