@@ -46,3 +46,13 @@ test('removing a favorite works and can be repeated', async (t) => {
   await send('delete', `/api/favorites/${room.id}`).expect(204);
   assert.deepEqual(await ids(), []);
 });
+
+test('each user has a separate favorites list', async (t) => {
+  const { api, db, send, ids } = await setup(t);
+  const admin = await loginAs(api, 'admin');
+  const room = roomByName(db, 'A-101');
+  await send('put', `/api/favorites/${room.id}`).expect(204);
+  await send('delete', `/api/favorites/${room.id}`, admin).expect(204);
+  assert.deepEqual(await ids(admin), []);
+  assert.deepEqual(await ids(), [room.id]);
+});
