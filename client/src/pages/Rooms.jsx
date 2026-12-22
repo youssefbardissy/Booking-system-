@@ -5,7 +5,7 @@ import FavoriteButton from '../components/FavoriteButton';
 
 const TYPES = ['classroom', 'lab', 'meeting', 'hall'];
 const TYPE_LABELS = { classroom: 'Classroom', lab: 'Laboratory', meeting: 'Meeting room', hall: 'Hall' };
-const initialFilters = () => ({ building: '', type: '', minCapacity: '', date: todayStr(), start: '10:00', end: '11:00' });
+const initialFilters = () => ({ building: '', type: '', minCapacity: '', date: todayStr(), start: '10:00', end: '11:00', favorites: false });
 
 export default function Rooms() {
   const [buildings, setBuildings] = useState([]);
@@ -19,6 +19,7 @@ export default function Rooms() {
   if (f.building) query.set('building', f.building);
   if (f.type) query.set('type', f.type);
   if (f.minCapacity) query.set('minCapacity', f.minCapacity);
+  if (f.favorites) query.set('favorites', 'true');
   const url = '/rooms?' + query;
   const key = url + '/' + attempt;
 
@@ -56,6 +57,7 @@ export default function Rooms() {
           <label>Type<select value={f.type} onChange={set('type')}><option value="">All types</option>{TYPES.map(t => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}</select></label>
           <label>Min. seats<input type="number" min={1} value={f.minCapacity} onChange={set('minCapacity')} placeholder="Any" /></label>
         </div>
+        <label className="check"><input type="checkbox" checked={f.favorites} onChange={e => setF(previous => ({ ...previous, favorites: e.target.checked }))} />Favorites only</label>
         {buildingError && <p className="muted small" role="status">{buildingError}</p>}
       </section>
       {!validSlot ? <p className="error" role="alert">Choose a current or future date and an end time after the start time.</p> : current?.error ? (

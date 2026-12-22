@@ -293,3 +293,5 @@ th, td { padding: .85rem; }
 .favorite { background: none; border: 0; padding: 0 0.25rem; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--navy); }
 .favorite.saved { color: #d99a00; }
 .favorite:disabled { opacity: 0.5; cursor: wait; }
+.check { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.check input { width: auto; }
