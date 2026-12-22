@@ -5,6 +5,7 @@ const cors = require('cors');
 const authRoutes = require('./routes/auth');
 const roomRoutes = require('./routes/rooms');
 const bookingRoutes = require('./routes/bookings');
+const favoriteRoutes = require('./routes/favorites');
 
 function createApp(db) {
   const app = express();
@@ -15,6 +16,7 @@ function createApp(db) {
   app.use('/api/auth', authRoutes(db));
   app.use('/api/rooms', roomRoutes(db));
   app.use('/api/bookings', bookingRoutes(db));
+  app.use('/api/favorites', favoriteRoutes(db));
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
