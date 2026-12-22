@@ -38,7 +38,7 @@ module.exports = function roomRoutes(db) {
 
   // List rooms, with optional filters and availability for a slot.
   router.get('/', (req, res) => {
-    const { building, type, minCapacity, start, end, includeInactive } = req.query;
+    const { building, type, minCapacity, start, end, includeInactive, favorites } = req.query;
     const where = [];
     const args = [];
     if (!(includeInactive === 'true' && req.user.role === 'admin')) where.push('is_active = 1');
@@ -53,6 +53,10 @@ module.exports = function roomRoutes(db) {
     if (minCapacity) {
       where.push('capacity >= ?');
       args.push(Number(minCapacity));
+    }
+    if (favorites === 'true') {
+      where.push('id IN (SELECT room_id FROM favorites WHERE user_id = ?)');
+      args.push(req.user.id);
     }
     const sql = `SELECT * FROM rooms ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY building, name`;
     const mine = db.prepare('SELECT room_id FROM favorites WHERE user_id = ?').all(req.user.id);
