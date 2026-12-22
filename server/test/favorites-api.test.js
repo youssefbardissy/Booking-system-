@@ -37,3 +37,12 @@ test('unknown and disabled rooms cannot be favorited', async (t) => {
   await send('put', '/api/favorites/9999').expect(404);
   assert.deepEqual(await ids(), []);
 });
+
+test('removing a favorite works and can be repeated', async (t) => {
+  const { db, send, ids } = await setup(t);
+  const room = roomByName(db, 'A-101');
+  await send('put', `/api/favorites/${room.id}`).expect(204);
+  await send('delete', `/api/favorites/${room.id}`).expect(204);
+  await send('delete', `/api/favorites/${room.id}`).expect(204);
+  assert.deepEqual(await ids(), []);
+});
