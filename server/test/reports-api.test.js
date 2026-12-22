@@ -78,3 +78,8 @@ test('admins list all reports and can filter by status', async (t) => {
   const open = (await admin.get('?status=open').expect(200)).body.reports;
   assert.deepEqual(open.map((r) => r.id), [2]);
 });
+
+test('students cannot list every report', async (t) => {
+  const { student } = await setup(t);
+  await student.get('').expect(403);
+});
