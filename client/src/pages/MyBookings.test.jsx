@@ -18,4 +18,10 @@ describe('My bookings calendar export', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add CSCI207 to calendar' }));
     expect(downloadICS).toHaveBeenCalledWith(upcoming);
   });
+  it('does not offer past bookings', async () => {
+    api.mockResolvedValue({ bookings: [past] });
+    render(<MemoryRouter><MyBookings /></MemoryRouter>);
+    expect(await screen.findByText('Old meeting')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /to calendar/ })).not.toBeInTheDocument();
+  });
 });
