@@ -12,7 +12,9 @@ module.exports = function favoriteRoutes(db) {
   });
 
   router.put('/:roomId', (req, res) => {
-    db.prepare('INSERT OR IGNORE INTO favorites (user_id, room_id) VALUES (?, ?)').run(req.user.id, req.params.roomId);
+    const room = db.prepare('SELECT id FROM rooms WHERE id = ? AND is_active = 1').get(req.params.roomId);
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    db.prepare('INSERT OR IGNORE INTO favorites (user_id, room_id) VALUES (?, ?)').run(req.user.id, room.id);
     res.status(204).end();
   });
 
