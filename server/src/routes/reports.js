@@ -29,6 +29,12 @@ module.exports = function reportRoutes(db) {
 
   const getReport = (id) => db.prepare(`${SELECT} WHERE p.id = ?`).get(id);
 
+  // The signed-in user's own reports, newest first.
+  router.get('/mine', (req, res) => {
+    const rows = db.prepare(`${SELECT} WHERE p.user_id = ? ORDER BY p.id DESC`).all(req.user.id);
+    res.json({ reports: rows.map(toReport) });
+  });
+
   router.post('/', (req, res) => {
     const { roomId, category, description } = req.body || {};
     const error = validateReport({ category, description });
