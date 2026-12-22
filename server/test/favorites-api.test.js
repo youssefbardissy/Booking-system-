@@ -28,3 +28,12 @@ test('a saved room appears once, even when saved twice', async (t) => {
   await send('put', `/api/favorites/${room.id}`).expect(204);
   assert.deepEqual(await ids(), [room.id]);
 });
+
+test('unknown and disabled rooms cannot be favorited', async (t) => {
+  const { db, send, ids } = await setup(t);
+  const room = roomByName(db, 'A-101');
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ?').run(room.id);
+  await send('put', `/api/favorites/${room.id}`).expect(404);
+  await send('put', '/api/favorites/9999').expect(404);
+  assert.deepEqual(await ids(), []);
+});
