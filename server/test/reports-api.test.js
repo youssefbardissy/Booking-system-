@@ -38,3 +38,10 @@ test('invalid reports return 400 and save nothing', async (t) => {
   await student.post({ ...report, description: 'bad' }).expect(400);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM room_reports').get().n, 0);
 });
+
+test('unknown and disabled rooms cannot be reported', async (t) => {
+  const { db, student, report, room } = await setup(t);
+  await student.post({ ...report, roomId: 9999 }).expect(404);
+  db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ?').run(room.id);
+  await student.post(report).expect(404);
+});
