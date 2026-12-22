@@ -68,3 +68,13 @@ test('the room count includes only open reports', async (t) => {
   const { body } = await student.get(`/room/${room.id}`).expect(200);
   assert.equal(body.open, 1);
 });
+
+test('admins list all reports and can filter by status', async (t) => {
+  const { db, student, admin, report } = await setup(t);
+  await student.post(report).expect(201);
+  await student.post(report).expect(201);
+  db.prepare("UPDATE room_reports SET status = 'resolved' WHERE id = 1").run();
+  assert.equal((await admin.get('').expect(200)).body.reports.length, 2);
+  const open = (await admin.get('?status=open').expect(200)).body.reports;
+  assert.deepEqual(open.map((r) => r.id), [2]);
+});
