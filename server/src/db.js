@@ -12,6 +12,17 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS room_reports (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id     INTEGER NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  category    TEXT    NOT NULL CHECK (category IN ('equipment', 'cleanliness', 'furniture', 'other')),
+  description TEXT    NOT NULL,
+  status      TEXT    NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  resolved_at TEXT
+);
+
 CREATE TABLE IF NOT EXISTS rooms (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   name      TEXT    NOT NULL UNIQUE,
