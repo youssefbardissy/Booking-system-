@@ -50,3 +50,12 @@ test('reporting needs a signed-in user', async (t) => {
   const { api, report } = await setup(t);
   await api.post('/api/reports').send(report).expect(401);
 });
+
+test("users see only their own reports, newest first", async (t) => {
+  const { student, admin, report } = await setup(t);
+  await student.post(report).expect(201);
+  await student.post({ ...report, category: 'cleanliness', description: 'Floor needs cleaning' }).expect(201);
+  await admin.post({ ...report, description: 'Admin noticed a loose cable' }).expect(201);
+  const { body } = await student.get('/mine').expect(200);
+  assert.deepEqual(body.reports.map((r) => r.category), ['cleanliness', 'equipment']);
+});
