@@ -14,6 +14,7 @@ A room booking system for Nile University. Students and staff find a free classr
 | Booking rules | 08:00–22:00 only, 30-minute steps, max 4 hours, no past times, attendees ≤ capacity, **no overlapping bookings** (checked inside a DB transaction) |
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
 | My bookings | Upcoming and past bookings, cancel upcoming ones |
+| Room reports | Report a broken projector, dirty room or damaged furniture; admins see and resolve reports |
 | Admin | Stats, pending requests, add/edit/disable rooms, cancel any booking |
 
 ## Tech stack
@@ -105,6 +106,11 @@ All routes except register/login need `Authorization: Bearer <token>`. [docs/uml
 | GET | `/api/bookings?status=` | admin | All bookings |
 | PATCH | `/api/bookings/:id/status` | admin | `{ status: "approved" \| "rejected" }` for pending |
 | GET | `/api/bookings/stats/summary` | admin | Dashboard numbers |
+| POST | `/api/reports` | signed in | `{ roomId, category, description }`, category is `equipment`, `cleanliness`, `furniture` or `other` |
+| GET | `/api/reports/mine` | signed in | My reports |
+| GET | `/api/reports/room/:roomId` | signed in | `{ open }` number of open reports for a room |
+| GET | `/api/reports?status=` | admin | All reports |
+| PATCH | `/api/reports/:id/resolve` | admin | Mark an open report resolved |
 
 Errors always return `{ "error": "message" }` with a matching HTTP status (400 validation, 401 auth, 403 role, 404, 409 conflict).
 
@@ -113,6 +119,8 @@ Errors always return `{ "error": "message" }` with a matching HTTP status (400 v
 ```
 users     (id, name, email UNIQUE, password_hash, role, created_at)
 rooms     (id, name UNIQUE, building, capacity, type, equipment, is_active)
+room_reports (id, room_id → rooms, user_id → users, category, description,
+           status open|resolved, created_at, resolved_at)
 bookings  (id, room_id → rooms, user_id → users, title, attendees,
            start_time, end_time, status, created_at)
 ```

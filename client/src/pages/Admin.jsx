@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, fmtDate, fmtTime } from '../api';
 import StatusBadge from '../components/StatusBadge';
+import AdminReports from '../components/AdminReports';
 
 const EMPTY_ROOM = { name: '', building: '', capacity: 20, type: 'classroom', equipment: '' };
 const when = b => fmtDate(b.start) + ' · ' + fmtTime(b.start) + '–' + fmtTime(b.end);
@@ -46,7 +47,7 @@ export default function Admin() {
 
   return <>
     <header className="page-intro"><h1>Administration</h1><p className="muted">Review booking requests and manage campus room availability.</p></header>
-    <div className="row between admin-tools"><nav aria-label="Administration sections"><a href="#requests">Requests</a><a href="#inventory">Room management</a><a href="#recent">Recent bookings</a></nav><button className="btn ghost small" disabled={busy} onClick={() => act()}>Refresh overview</button></div>
+    <div className="row between admin-tools"><nav aria-label="Administration sections"><a href="#requests">Requests</a><a href="#inventory">Room management</a><a href="#recent">Recent bookings</a><a href="#reports">Room reports</a></nav><button className="btn ghost small" disabled={busy} onClick={() => act()}>Refresh overview</button></div>
     {error && <p className="error" role="alert">{error}</p>}
     {busy && <p className="muted" role="status">Updating administration data…</p>}
     {data && <>
@@ -62,6 +63,7 @@ export default function Admin() {
         {data.rooms.length ? <table><thead><tr><th>Room</th><th>Building</th><th>Type</th><th>Seats</th><th>Status</th><th>Actions</th></tr></thead><tbody>{data.rooms.map(r => <tr key={r.id} className={r.isActive ? '' : 'inactive'}><td>{r.name}</td><td>{r.building}</td><td>{r.type}</td><td>{r.capacity}</td><td><span className={'badge ' + (r.isActive ? 'approved' : 'cancelled')}>{r.isActive ? 'Active' : 'Disabled'}</span></td><td className="nowrap"><button className="btn ghost small" disabled={busy} onClick={() => editRoom(r)}>Edit</button>{' '}<button className="btn ghost small" disabled={busy} onClick={() => toggleRoom(r)}>{r.isActive ? 'Disable' : 'Enable'}</button></td></tr>)}</tbody></table> : <p className="muted">No rooms have been added.</p>}
       </section>
       <section className="card" id="recent" aria-busy={busy}><h2>Recent bookings</h2>{data.all.length ? <table><thead><tr><th>When</th><th>Room</th><th>By</th><th>Purpose</th><th>Status</th><th>Actions</th></tr></thead><tbody>{data.all.map(b => <tr key={b.id}><td>{when(b)}</td><td>{b.roomName}</td><td>{b.userName}</td><td>{b.title}</td><td><StatusBadge status={b.status}/></td><td>{['pending', 'approved'].includes(b.status) && <button className="btn ghost small" disabled={busy} onClick={() => cancelBooking(b)}>Cancel</button>}</td></tr>)}</tbody></table> : <p className="muted">No recent bookings.</p>}</section>
+      <AdminReports />
     </>}
   </>;
 }
