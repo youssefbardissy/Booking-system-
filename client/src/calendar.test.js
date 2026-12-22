@@ -11,6 +11,9 @@ describe('toICS', () => {
     expect(ics).toContain('SUMMARY:CSCI207 study group');
     expect(ics).toContain('UID:booking-12@nile-rooms');
   });
+  it('includes a DTSTAMP in UTC', () => {
+    expect(toICS(booking)).toMatch(/DTSTAMP:\d{8}T\d{6}Z/);
+  });
   it('uses CRLF line endings', () => {
     const ics = toICS(booking);
     expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
