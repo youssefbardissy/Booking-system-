@@ -20,3 +20,11 @@ test('favorites need a signed-in user', async (t) => {
   const { api } = await setup(t);
   await api.get('/api/favorites').expect(401);
 });
+
+test('a saved room appears once, even when saved twice', async (t) => {
+  const { db, send, ids } = await setup(t);
+  const room = roomByName(db, 'A-101');
+  await send('put', `/api/favorites/${room.id}`).expect(204);
+  await send('put', `/api/favorites/${room.id}`).expect(204);
+  assert.deepEqual(await ids(), [room.id]);
+});
