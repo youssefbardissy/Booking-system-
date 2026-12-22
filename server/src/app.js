@@ -3,6 +3,7 @@ const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const authRoutes = require('./routes/auth');
+const reportRoutes = require('./routes/reports');
 const roomRoutes = require('./routes/rooms');
 const bookingRoutes = require('./routes/bookings');
 
@@ -13,6 +14,7 @@ function createApp(db) {
 
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/auth', authRoutes(db));
+  app.use('/api/reports', reportRoutes(db));
   app.use('/api/rooms', roomRoutes(db));
   app.use('/api/bookings', bookingRoutes(db));
 

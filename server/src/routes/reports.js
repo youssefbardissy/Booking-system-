@@ -1,0 +1,45 @@
+const express = require('express');
+const { requireAuth } = require('../middleware/auth');
+const { validateReport } = require('../services/reportRules');
+
+const SELECT = `
+  SELECT p.*, r.name AS room_name, r.building, u.name AS user_name
+  FROM room_reports p
+  JOIN rooms r ON r.id = p.room_id
+  JOIN users u ON u.id = p.user_id`;
+
+function toReport(p) {
+  return {
+    id: p.id,
+    roomId: p.room_id,
+    roomName: p.room_name,
+    building: p.building,
+    userName: p.user_name,
+    category: p.category,
+    description: p.description,
+    status: p.status,
+    createdAt: p.created_at,
+    resolvedAt: p.resolved_at,
+  };
+}
+
+module.exports = function reportRoutes(db) {
+  const router = express.Router();
+  router.use(requireAuth);
+
+  const getReport = (id) => db.prepare(`${SELECT} WHERE p.id = ?`).get(id);
+
+  router.post('/', (req, res) => {
+    const { roomId, category, description } = req.body || {};
+    const error = validateReport({ category, description });
+    if (error) return res.status(400).json({ error });
+    const room = db.prepare('SELECT id FROM rooms WHERE id = ? AND is_active = 1').get(roomId);
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    const info = db
+      .prepare('INSERT INTO room_reports (room_id, user_id, category, description) VALUES (?, ?, ?, ?)')
+      .run(room.id, req.user.id, category, String(description).trim());
+    res.status(201).json({ report: toReport(getReport(info.lastInsertRowid)) });
+  });
+
+  return router;
+};
