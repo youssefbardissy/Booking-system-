@@ -11,6 +11,11 @@ describe('toICS', () => {
     expect(ics).toContain('SUMMARY:CSCI207 study group');
     expect(ics).toContain('UID:booking-12@nile-rooms');
   });
+  it('uses CRLF line endings', () => {
+    const ics = toICS(booking);
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true);
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true);
+  });
   it('escapes commas and semicolons so calendars read the text correctly', () => {
     const ics = toICS({ ...booking, title: 'Review; part 1, 2' });
     expect(ics).toContain('SUMMARY:Review\\; part 1\\, 2');
