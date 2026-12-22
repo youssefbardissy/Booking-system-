@@ -25,3 +25,9 @@ test('a student report is saved as open with the room and reporter', async (t) =
   assert.equal(body.report.roomName, 'A-101');
   assert.equal(body.report.userName, 'Student Demo');
 });
+
+test('the description is trimmed before saving', async (t) => {
+  const { student, report } = await setup(t);
+  const { body } = await student.post({ ...report, description: '  Broken chair in row 3  ' }).expect(201);
+  assert.equal(body.report.description, 'Broken chair in row 3');
+});
