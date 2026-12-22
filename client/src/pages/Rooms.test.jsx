@@ -28,6 +28,13 @@ describe('Campus room discovery', () => {
     await act(async () => resolveOld({ rooms: [room] }));
     expect(screen.queryByText('Study room')).not.toBeInTheDocument();
   });
+  it('asks the server for favorite rooms only when the filter is ticked', async () => {
+    api.mockImplementation(url => Promise.resolve(url === '/rooms/buildings' ? { buildings: [] } : { rooms: [room] }));
+    view();
+    expect(await screen.findByText('Reserved')).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Favorites only'));
+    await waitFor(() => expect(api).toHaveBeenLastCalledWith(expect.stringContaining('favorites=true')));
+  });
   it('shows an error and retries the current search', async () => {
     api.mockImplementation(url => url === '/rooms/buildings' ? Promise.resolve({ buildings: [] }) : Promise.reject(Error('Network unavailable')));
     view();

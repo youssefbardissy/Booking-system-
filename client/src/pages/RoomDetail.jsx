@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { api, fmtTime, todayStr } from '../api';
 import BookingForm from '../components/BookingForm';
+import FavoriteButton from '../components/FavoriteButton';
 import StatusBadge from '../components/StatusBadge';
 import ReportIssue from '../components/ReportIssue';
 
@@ -18,6 +19,7 @@ export default function RoomDetail() {
   const [attempt, setAttempt] = useState(0);
   const [success, setSuccess] = useState(null);
   const [roomRetry, setRoomRetry] = useState(0);
+  const [favoriteIds, setFavoriteIds] = useState(null);
   const scheduleKey = id + '/' + date + '/' + attempt;
 
   useEffect(() => {
@@ -26,6 +28,13 @@ export default function RoomDetail() {
       .catch(e => { if (active) setRoomResult({ id, error: e.message }); });
     return () => { active = false; };
   }, [id, roomRetry]);
+
+  useEffect(() => {
+    let active = true;
+    api('/favorites').then(d => { if (active) setFavoriteIds(d.roomIds); })
+      .catch(() => { if (active) setFavoriteIds([]); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!date) return;
@@ -44,7 +53,7 @@ export default function RoomDetail() {
       <p><Link to="/">← All rooms</Link></p>
       {roomState?.error ? <div className="card stack"><p role="alert" className="error">{roomState.error}</p><button className="btn ghost" onClick={() => { setRoomResult(null); setRoomRetry(n => n + 1); }}>Retry room</button></div> : !room ? <p className="muted" role="status">Loading room details…</p> : (
         <>
-          <header className="page-intro"><h1>{room.name}</h1><p className="muted">{room.building} · {room.type} · {room.capacity} seats</p><div className="tags room-equipment">{room.equipment.map(e => <span key={e} className="tag">{e}</span>)}</div></header>
+          <header className="page-intro"><h1>{room.name} {favoriteIds && <FavoriteButton room={{ ...room, isFavorite: favoriteIds.includes(room.id) }} />}</h1><p className="muted">{room.building} · {room.type} · {room.capacity} seats</p><div className="tags room-equipment">{room.equipment.map(e => <span key={e} className="tag">{e}</span>)}</div></header>
           <div className="booking-layout">
             <section className="card schedule-card" aria-label="Room schedule">
               <div className="row between"><h2>Daily schedule</h2><label>Schedule date<input type="date" min={todayStr()} value={date} onChange={e => { setDate(e.target.value); setSuccess(null); }} /></label></div>

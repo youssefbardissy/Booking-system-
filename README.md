@@ -10,6 +10,7 @@ A room booking system for Nile University. Students and staff find a free classr
 |---|---|
 | Accounts | Register, sign in (JWT), roles: `student`, `staff`, `admin` |
 | Find a room | Filter by date/time, building, type and minimum seats; each room shows **Free / Taken** for the chosen slot |
+| Favorites | Save rooms with a star and search only those |
 | Room page | Day timeline of existing bookings + booking form |
 | Booking rules | 08:00–22:00 only, 30-minute steps, max 4 hours, no past times, attendees ≤ capacity, **no overlapping bookings** (checked inside a DB transaction) |
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
@@ -100,6 +101,8 @@ All routes except register/login need `Authorization: Bearer <token>`. [docs/uml
 | GET | `/api/rooms/:id` | signed in | One room |
 | GET | `/api/rooms/:id/schedule?date=YYYY-MM-DD` | signed in | Bookings that day |
 | POST / PUT / DELETE | `/api/rooms[/:id]` | admin | Create / update / disable room |
+| GET | `/api/favorites` | signed in | My favorite room IDs |
+| PUT / DELETE | `/api/favorites/:roomId` | signed in | Save / remove a favorite |
 | GET | `/api/bookings/mine` | signed in | My bookings |
 | POST | `/api/bookings` | signed in | `{ roomId, title, attendees, start, end }` (times `YYYY-MM-DDTHH:MM`) |
 | PATCH | `/api/bookings/:id/cancel` | owner / admin | Cancel |
@@ -123,6 +126,7 @@ room_reports (id, room_id → rooms, user_id → users, category, description,
            status open|resolved, created_at, resolved_at)
 bookings  (id, room_id → rooms, user_id → users, title, attendees,
            start_time, end_time, status, created_at)
+favorites (user_id → users, room_id → rooms, created_at)
 ```
 
 Two bookings conflict when they are in the same room, both `pending`/`approved`, and `a.start < b.end AND a.end > b.start`.
