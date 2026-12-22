@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, fmtDate, fmtTime, nowLocal } from '../api';
 import StatusBadge from '../components/StatusBadge';
+import { downloadICS } from '../calendar';
 
 export default function MyBookings() {
   const [bookings, setBookings] = useState(null);
@@ -28,7 +29,7 @@ export default function MyBookings() {
   const now = nowLocal();
   const upcoming = (bookings || []).filter(b => b.end >= now && ['pending', 'approved'].includes(b.status));
   const past = (bookings || []).filter(b => !upcoming.includes(b));
-  const list = (items, canCancel) => <ul className="booking-list plain">{items.map(b => <li key={b.id} className="booking-item"><div><strong>{fmtDate(b.start)}</strong><p className="muted small">{fmtTime(b.start)}–{fmtTime(b.end)}</p></div><div><Link to={'/rooms/' + b.roomId}>{b.roomName}</Link><p className="muted small">{b.building}</p></div><div><strong>{b.title}</strong><p><StatusBadge status={b.status}/></p></div>{canCancel && <button className="btn ghost small" disabled={busy} onClick={() => cancel(b)}>Cancel</button>}</li>)}</ul>;
+  const list = (items, canCancel) => <ul className="booking-list plain">{items.map(b => <li key={b.id} className="booking-item"><div><strong>{fmtDate(b.start)}</strong><p className="muted small">{fmtTime(b.start)}–{fmtTime(b.end)}</p></div><div><Link to={'/rooms/' + b.roomId}>{b.roomName}</Link><p className="muted small">{b.building}</p></div><div><strong>{b.title}</strong><p><StatusBadge status={b.status}/></p></div>{canCancel && <div className="row"><button className="btn ghost small" onClick={() => downloadICS(b)} aria-label={'Add ' + b.title + ' to calendar'}>Add to calendar</button><button className="btn ghost small" disabled={busy} onClick={() => cancel(b)}>Cancel</button></div>}</li>)}</ul>;
   return <>
     <header className="page-intro"><h1>My bookings</h1><p className="muted">Check your upcoming reservations and booking history.</p></header>
     {error && <div className="card stack"><p className="error" role="alert">{error}</p><button className="btn ghost small" onClick={() => { setBookings(null); setError(''); setRevision(n => n + 1); }}>Refresh bookings</button></div>}

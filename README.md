@@ -13,6 +13,7 @@ A room booking system for Nile University. Students and staff find a free classr
 | Favorites | Save rooms with a star and search only those |
 | Room page | Day timeline of existing bookings + booking form |
 | Booking rules | 08:00–22:00 only, 30-minute steps, max 4 hours, no past times, attendees ≤ capacity, **no overlapping bookings** (checked inside a DB transaction) |
+| Calendar | **Add to calendar** on an upcoming booking downloads an `.ics` file for Google Calendar, Outlook or Apple Calendar |
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
 | My bookings | Upcoming and past bookings, cancel upcoming ones |
 | Room reports | Report a broken projector, dirty room or damaged furniture; admins see and resolve reports |
