@@ -2,6 +2,9 @@
 // and Apple Calendar can import. Times are campus local time, so they are
 // written without a time zone ("floating"), like the rest of the app.
 
+// Commas, semicolons, backslashes and new lines must be escaped in .ics text.
+const escape = (text) => String(text).replace(/[\\;,]/g, (c) => '\\' + c).replace(/\r?\n/g, '\\n');
+
 const stamp = (t) => t.replace(/[-:]/g, '') + '00'; // "2026-12-23T10:00" -> "20261223T100000"
 
 export function toICS(booking) {
@@ -13,8 +16,8 @@ export function toICS(booking) {
     `UID:booking-${booking.id}@nile-rooms`,
     `DTSTART:${stamp(booking.start)}`,
     `DTEND:${stamp(booking.end)}`,
-    `SUMMARY:${booking.title}`,
-    `LOCATION:${booking.roomName}, ${booking.building}`,
+    `SUMMARY:${escape(booking.title)}`,
+    `LOCATION:${escape(booking.roomName + ', ' + booking.building)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];
