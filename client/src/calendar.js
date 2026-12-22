@@ -25,3 +25,14 @@ export function toICS(booking) {
   // The .ics standard uses CRLF line endings.
   return lines.join('\r\n') + '\r\n';
 }
+
+/** Saves the booking as an .ics file in the browser's downloads. */
+export function downloadICS(booking) {
+  const blob = new Blob([toICS(booking)], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `nile-rooms-${booking.roomName}-${booking.start.slice(0, 10)}.ics`.replace(/\s+/g, '-');
+  link.click();
+  URL.revokeObjectURL(url);
+}
