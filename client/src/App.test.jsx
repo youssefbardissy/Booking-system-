@@ -51,3 +51,19 @@ describe('App routing and auth guard', () => {
     expect(screen.getByText('Rooms Page')).toBeInTheDocument();
   });
 });
+
+describe('campus entry', () => {
+  it('offers sign-in and registration without rendering private rooms', () => {
+    useAuth.mockReturnValue({ user: null, loading: false });
+    render(<MemoryRouter><App /></MemoryRouter>);
+    expect(screen.getByRole('link', { name: /sign in to find/i })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: /create an account/i })).toHaveAttribute('href', '/register');
+    expect(screen.queryByText('Rooms Page')).not.toBeInTheDocument();
+  });
+
+  it.each(['/rooms/1', '/admin'])('keeps %s private', (path) => {
+    useAuth.mockReturnValue({ user: null, loading: false });
+    render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+});
