@@ -119,6 +119,8 @@ Errors always return `{ "error": "message" }` with a matching HTTP status (400 v
 ```
 users     (id, name, email UNIQUE, password_hash, role, created_at)
 rooms     (id, name UNIQUE, building, capacity, type, equipment, is_active)
+room_reports (id, room_id → rooms, user_id → users, category, description,
+           status open|resolved, created_at, resolved_at)
 bookings  (id, room_id → rooms, user_id → users, title, attendees,
            start_time, end_time, status, created_at)
 ```
