@@ -106,6 +106,11 @@ All routes except register/login need `Authorization: Bearer <token>`. [docs/uml
 | GET | `/api/bookings?status=` | admin | All bookings |
 | PATCH | `/api/bookings/:id/status` | admin | `{ status: "approved" \| "rejected" }` for pending |
 | GET | `/api/bookings/stats/summary` | admin | Dashboard numbers |
+| POST | `/api/reports` | signed in | `{ roomId, category, description }`, category is `equipment`, `cleanliness`, `furniture` or `other` |
+| GET | `/api/reports/mine` | signed in | My reports |
+| GET | `/api/reports/room/:roomId` | signed in | `{ open }` number of open reports for a room |
+| GET | `/api/reports?status=` | admin | All reports |
+| PATCH | `/api/reports/:id/resolve` | admin | Mark an open report resolved |
 
 Errors always return `{ "error": "message" }` with a matching HTTP status (400 validation, 401 auth, 403 role, 404, 409 conflict).
 
