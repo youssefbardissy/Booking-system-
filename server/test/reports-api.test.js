@@ -92,3 +92,10 @@ test('an admin resolves an open report once', async (t) => {
   assert.ok(resolved.resolvedAt);
   await admin.patch(`/${body.report.id}/resolve`).expect(400);
 });
+
+test('students cannot resolve and missing reports return 404', async (t) => {
+  const { student, admin, report } = await setup(t);
+  const { body } = await student.post(report).expect(201);
+  await student.patch(`/${body.report.id}/resolve`).expect(403);
+  await admin.patch('/9999/resolve').expect(404);
+});
