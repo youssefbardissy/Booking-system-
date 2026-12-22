@@ -100,6 +100,8 @@ All routes except register/login need `Authorization: Bearer <token>`. [docs/uml
 | GET | `/api/rooms/:id` | signed in | One room |
 | GET | `/api/rooms/:id/schedule?date=YYYY-MM-DD` | signed in | Bookings that day |
 | POST / PUT / DELETE | `/api/rooms[/:id]` | admin | Create / update / disable room |
+| GET | `/api/favorites` | signed in | My favorite room IDs |
+| PUT / DELETE | `/api/favorites/:roomId` | signed in | Save / remove a favorite |
 | GET | `/api/bookings/mine` | signed in | My bookings |
 | POST | `/api/bookings` | signed in | `{ roomId, title, attendees, start, end }` (times `YYYY-MM-DDTHH:MM`) |
 | PATCH | `/api/bookings/:id/cancel` | owner / admin | Cancel |
