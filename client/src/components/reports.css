@@ -1,0 +1,8 @@
+.report-card textarea { width: 100%; min-height: 5rem; resize: vertical; font: inherit; }
+.report-card .row { flex-wrap: wrap; }
+.report-note { background: #fff6e0; border-left: 4px solid #d99a00; padding: 0.5rem 0.75rem; border-radius: 6px; }
+.report-list { list-style: none; padding: 0; margin: 0; }
+.report-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); }
+.report-list li:first-child { border-top: 0; }
+.badge.open { background: #fff1d6; color: #8a5a00; }
+.badge.resolved { background: #e3f4ea; color: #1d6b3a; }
