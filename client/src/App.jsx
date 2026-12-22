@@ -43,7 +43,7 @@ export default function App() {
           <Route path="/login" element={user ? <Navigate to="/" /> : <Login key="student" />} />
           <Route path="/admin/login" element={user ? <Navigate to={user.role === 'admin' ? '/admin' : '/'} replace /> : <Login key="admin" adminOnly />} />
           <Route path="/register" element={user ? <Navigate to="/" /> : <Register />} />
-          <Route path="/" element={<Protected><Rooms /></Protected>} />
+          <Route path="/" element={<Home />} />
           <Route path="/rooms/:id" element={<Protected><RoomDetail /></Protected>} />
           <Route path="/bookings" element={<Protected><MyBookings /></Protected>} />
           <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
@@ -54,3 +54,29 @@ export default function App() {
   );
 }
 
+
+function Home() {
+  const { user, loading } = useAuth();
+  if (loading || user) return <Protected><Rooms /></Protected>;
+
+  return (
+    <div className="welcome">
+      <section className="campus">
+        <p>Nile University</p>
+        <h1>Your space.<br /><span>Your time.</span></h1>
+        <p>Choose a room, check its schedule and book a space on campus.</p>
+        <div className="actions">
+          <NavLink to="/login" className="btn">Sign in to find a room →</NavLink>
+          <NavLink to="/register">Create an account</NavLink>
+        </div>
+      </section>
+      <h2>Explore campus spaces</h2>
+      <dl className="spaces">
+        <div><dt>Classrooms</dt><dd>Lectures and study groups</dd></div>
+        <div><dt>Laboratories</dt><dd>Practical sessions</dd></div>
+        <div><dt>Meeting rooms</dt><dd>Project discussions</dd></div>
+        <div><dt>Halls</dt><dd>Events and seminars require approval</dd></div>
+      </dl>
+    </div>
+  );
+}
