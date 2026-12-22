@@ -83,3 +83,12 @@ test('students cannot list every report', async (t) => {
   const { student } = await setup(t);
   await student.get('').expect(403);
 });
+
+test('an admin resolves an open report once', async (t) => {
+  const { student, admin, report } = await setup(t);
+  const { body } = await student.post(report).expect(201);
+  const resolved = (await admin.patch(`/${body.report.id}/resolve`).expect(200)).body.report;
+  assert.equal(resolved.status, 'resolved');
+  assert.ok(resolved.resolvedAt);
+  await admin.patch(`/${body.report.id}/resolve`).expect(400);
+});
