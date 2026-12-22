@@ -235,3 +235,50 @@ th, td { padding: .85rem; }
   .campus::before, .campus::after { opacity: .1; }
   .campus p { max-width: 100%; }
 }
+
+/* Discovery: category illustrations are schematic, not room photographs. */
+.page-intro { margin-bottom: 1.5rem; }
+.page-intro p { margin: -.35rem 0 0; max-width: 65ch; }
+.search-panel .filters { padding: .75rem; border-radius: 12px; }
+.search-panel h2, .result-heading h2 { margin: 0; }
+.search-panel .between { margin-bottom: .85rem; }
+.result-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin: 2rem 0 1rem; }
+.result-heading p { margin: 0; }
+.discovery-room { overflow: hidden; padding: 1.1rem; }
+.room-illustration { height: 140px; position: relative; overflow: hidden; isolation: isolate; border-radius: 10px; background: #173b5b; color: white; display: grid; place-items: center; }
+.room-illustration::before { content: ''; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(90deg,transparent 0 29px,#ffffff10 29px 30px), linear-gradient(135deg,#ffffff15,transparent); }
+.room-shape { width: 64%; height: 55%; transform: translateY(-10%); border: 2px solid #f3c85f; border-radius: 8px; background: repeating-linear-gradient(90deg, transparent 0 30%, #f3c85f66 30% 32%, transparent 32% 34%); }
+.room-illustration--classroom .room-shape { background: repeating-linear-gradient(0deg, #f3c85f22 0 12%, transparent 12% 25%), repeating-linear-gradient(90deg,transparent 0 29%,#f3c85f 29% 30%); }
+.room-illustration--lab { background: #22566a; }
+.room-illustration--lab .room-shape { border-width: 0; background: repeating-linear-gradient(90deg,#d9e5e6 0 20%,transparent 20% 27%); height: 42%; box-shadow: 0 6px 0 #f3c85f; }
+.room-illustration--meeting { background: #36566c; }
+.room-illustration--meeting .room-shape { border-radius: 45%; background: #f3c85f44; width: 48%; outline: 5px dotted #d9e5e6; outline-offset: 5px; }
+.room-illustration--hall { background: #3e435b; }
+.room-illustration--hall .room-shape { border-radius: 40% 40% 4px 4px; background: repeating-linear-gradient(0deg,#f3c85f55 0 7px,transparent 7px 13px); }
+.room-caption { position: absolute; bottom: .65rem; left: .75rem; font-size: .78rem; font-weight: 650; background: #102c49; padding: .25rem .55rem; border-radius: 5px; }
+.discovery-room .btn { display: block; }
+
+.room-equipment { margin-top: 1rem; }
+.booking-layout { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.booking-layout .card { min-width: 0; }
+.schedule-card h2 { margin: 0; }
+.schedule-legend { display: flex; flex-wrap: wrap; gap: 1rem; color: var(--muted); font-size: .8rem; margin-top: 1.25rem; }
+.schedule-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.schedule-legend i { display: inline-block; width: .85rem; height: .85rem; border-radius: 3px; border: 1px solid #9aafbd; }
+.legend-free { background: #edf3f7; }
+.legend-reserved { background: var(--navy-2); }
+.legend-pending { background: var(--amber); }
+.schedule-scroll { overflow-x: auto; padding: 0 .85rem .5rem; }
+.schedule-scroll .timeline { margin-top: 2rem; min-width: 440px; }
+.schedule-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+.schedule-list li p { margin: .25rem 0 0; overflow-wrap: anywhere; color: var(--muted); }
+.reservation-card { border-top: 4px solid var(--gold); }
+.reservation-card .row:not(.end) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: end; }
+.reservation-card label:first-child { min-width: 0; }
+@media(max-width: 850px) { .booking-layout { grid-template-columns: minmax(0,1fr); } }
+
+.booking-list { gap: .5rem; }
+.booking-item { display: grid; grid-template-columns: 1.1fr 1.25fr 2fr auto; gap: 1rem; align-items: center; border-top: 1px solid var(--line); padding: .9rem 0; overflow-wrap: anywhere; }
+.booking-item p { margin: .15rem 0 0; }
+.booking-item a { font-weight: 650; }
+@media(max-width: 640px) { .booking-item { grid-template-columns: 1fr 1fr; align-items: start; } .booking-item > .btn { align-self: end; justify-self: end; } }
