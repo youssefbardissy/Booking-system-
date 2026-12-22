@@ -6,60 +6,36 @@ import StatusBadge from '../components/StatusBadge';
 export default function MyBookings() {
   const [bookings, setBookings] = useState(null);
   const [error, setError] = useState('');
-
-  const load = () => api('/bookings/mine').then((d) => setBookings(d.bookings)).catch((e) => setError(e.message));
+  const [busy, setBusy] = useState(false);
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
-    load();
-  }, []);
-
-  const cancel = async (b) => {
-    if (!confirm(`Cancel "${b.title}" in ${b.roomName}?`)) return;
+    let active = true;
+    api('/bookings/mine').then(d => { if (active) { setBookings(d.bookings); setError(''); } })
+      .catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
+  }, [revision]);
+  const cancel = async b => {
+    if (busy || !confirm('Cancel "' + b.title + '" in ' + b.roomName + '?')) return;
+    setBusy(true);
+    setError('');
     try {
-      await api(`/bookings/${b.id}/cancel`, { method: 'PATCH' });
-      load();
-    } catch (e) {
-      setError(e.message);
-    }
+      await api('/bookings/' + b.id + '/cancel', { method: 'PATCH' });
+      setBookings(null);
+      setRevision(n => n + 1);
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
   };
-
-  if (!bookings) return <p className="muted">Loading…</p>;
   const now = nowLocal();
-  const upcoming = bookings.filter((b) => b.end >= now && ['pending', 'approved'].includes(b.status));
-  const past = bookings.filter((b) => !upcoming.includes(b));
-
-  const table = (list, canCancel) => (
-    <table>
-      <thead>
-        <tr><th>When</th><th>Room</th><th>Purpose</th><th>Status</th><th /></tr>
-      </thead>
-      <tbody>
-        {list.map((b) => (
-          <tr key={b.id}>
-            <td>{fmtDate(b.start)}<br /><span className="muted small">{fmtTime(b.start)}–{fmtTime(b.end)}</span></td>
-            <td><Link to={`/rooms/${b.roomId}`}>{b.roomName}</Link><br /><span className="muted small">{b.building}</span></td>
-            <td>{b.title}</td>
-            <td><StatusBadge status={b.status} /></td>
-            <td>{canCancel && <button className="btn ghost small" onClick={() => cancel(b)}>Cancel</button>}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-
-  return (
-    <>
-      <h1>My bookings</h1>
-      {error && <p className="error">{error}</p>}
-      <div className="card">
-        <h2>Upcoming</h2>
-        {upcoming.length ? table(upcoming, true) : <p className="muted">Nothing booked. <Link to="/">Find a room</Link></p>}
-      </div>
-      {past.length > 0 && (
-        <div className="card">
-          <h2>History</h2>
-          {table(past, false)}
-        </div>
-      )}
-    </>
-  );
+  const upcoming = (bookings || []).filter(b => b.end >= now && ['pending', 'approved'].includes(b.status));
+  const past = (bookings || []).filter(b => !upcoming.includes(b));
+  const list = (items, canCancel) => <ul className="booking-list plain">{items.map(b => <li key={b.id} className="booking-item"><div><strong>{fmtDate(b.start)}</strong><p className="muted small">{fmtTime(b.start)}–{fmtTime(b.end)}</p></div><div><Link to={'/rooms/' + b.roomId}>{b.roomName}</Link><p className="muted small">{b.building}</p></div><div><strong>{b.title}</strong><p><StatusBadge status={b.status}/></p></div>{canCancel && <button className="btn ghost small" disabled={busy} onClick={() => cancel(b)}>Cancel</button>}</li>)}</ul>;
+  return <>
+    <header className="page-intro"><h1>My bookings</h1><p className="muted">Check your upcoming reservations and booking history.</p></header>
+    {error && <div className="card stack"><p className="error" role="alert">{error}</p><button className="btn ghost small" onClick={() => { setBookings(null); setError(''); setRevision(n => n + 1); }}>Refresh bookings</button></div>}
+    {!bookings ? !error && <p className="muted" role="status">Loading bookings…</p> : <>
+      <div className="stats"><div className="card stat"><b>{upcoming.length}</b><span>upcoming reservations</span></div><div className="card stat"><b>{upcoming.filter(b => b.status === 'pending').length}</b><span>awaiting approval</span></div><div className="card stat"><b>{past.length}</b><span>history</span></div></div>
+      <section className="card"><h2>Upcoming</h2>{upcoming.length ? list(upcoming, true) : <p className="muted">Nothing booked. <Link to="/">Find a room</Link></p>}</section>
+      {past.length > 0 && <section className="card"><h2>History</h2>{list(past, false)}</section>}
+    </>}
+  </>;
 }
