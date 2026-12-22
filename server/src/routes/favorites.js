@@ -18,5 +18,10 @@ module.exports = function favoriteRoutes(db) {
     res.status(204).end();
   });
 
+  router.delete('/:roomId', (req, res) => {
+    db.prepare('DELETE FROM favorites WHERE user_id = ? AND room_id = ?').run(req.user.id, req.params.roomId);
+    res.status(204).end();
+  });
+
   return router;
 };
