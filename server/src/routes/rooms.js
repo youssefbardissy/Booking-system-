@@ -55,7 +55,9 @@ module.exports = function roomRoutes(db) {
       args.push(Number(minCapacity));
     }
     const sql = `SELECT * FROM rooms ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY building, name`;
-    let rooms = db.prepare(sql).all(...args).map(toRoom);
+    const mine = db.prepare('SELECT room_id FROM favorites WHERE user_id = ?').all(req.user.id);
+    const favoriteIds = new Set(mine.map((f) => f.room_id));
+    let rooms = db.prepare(sql).all(...args).map((r) => ({ ...toRoom(r), isFavorite: favoriteIds.has(r.id) }));
 
     if (start && end && TIME_RE.test(start) && TIME_RE.test(end)) {
       rooms = rooms.map((r) => ({ ...r, available: findConflicts(db, r.id, start, end).length === 0 }));
