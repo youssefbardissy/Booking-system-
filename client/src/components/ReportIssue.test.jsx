@@ -17,4 +17,17 @@ describe('ReportIssue', () => {
     expect(await screen.findByText(/campus team will look/)).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/reports', { method: 'POST', body: { roomId: 3, category: 'furniture', description: 'Broken chair' } });
   });
+  it('keeps the text and shows the server error when sending fails', async () => {
+    api.mockImplementation((url, opts) => opts ? Promise.reject(Error('Room not found')) : Promise.resolve({ open: 0 }));
+    render(<ReportIssue room={room} />);
+    fireEvent.change(screen.getByLabelText('What is wrong?'), { target: { value: 'Broken chair' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Room not found');
+    expect(screen.getByLabelText('What is wrong?')).toHaveValue('Broken chair');
+  });
+  it('warns when problems are already open for the room', async () => {
+    api.mockResolvedValue({ open: 2 });
+    render(<ReportIssue room={room} />);
+    await waitFor(() => expect(screen.getByText(/2 open problems/)).toBeInTheDocument());
+  });
 });
