@@ -11,5 +11,10 @@ module.exports = function favoriteRoutes(db) {
     res.json({ roomIds: rows.map((r) => r.room_id) });
   });
 
+  router.put('/:roomId', (req, res) => {
+    db.prepare('INSERT OR IGNORE INTO favorites (user_id, room_id) VALUES (?, ?)').run(req.user.id, req.params.roomId);
+    res.status(204).end();
+  });
+
   return router;
 };
