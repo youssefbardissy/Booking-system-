@@ -31,3 +31,10 @@ test('the description is trimmed before saving', async (t) => {
   const { body } = await student.post({ ...report, description: '  Broken chair in row 3  ' }).expect(201);
   assert.equal(body.report.description, 'Broken chair in row 3');
 });
+
+test('invalid reports return 400 and save nothing', async (t) => {
+  const { db, student, report } = await setup(t);
+  await student.post({ ...report, category: 'noise' }).expect(400);
+  await student.post({ ...report, description: 'bad' }).expect(400);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM room_reports').get().n, 0);
+});
