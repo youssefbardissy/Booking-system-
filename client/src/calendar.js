@@ -21,5 +21,6 @@ export function toICS(booking) {
     'END:VEVENT',
     'END:VCALENDAR',
   ];
-  return lines.join('\n');
+  // The .ics standard uses CRLF line endings.
+  return lines.join('\r\n') + '\r\n';
 }
