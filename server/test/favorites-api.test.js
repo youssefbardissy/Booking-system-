@@ -64,3 +64,11 @@ test('search results mark only the saved rooms', async (t) => {
   const { body } = await send('get', '/api/rooms').expect(200);
   assert.deepEqual(body.rooms.filter((r) => r.isFavorite).map((r) => r.name), ['A-101']);
 });
+
+test('the favorites filter combines with other filters', async (t) => {
+  const { db, send } = await setup(t);
+  await send('put', `/api/favorites/${roomByName(db, 'A-101').id}`).expect(204);
+  const names = async (query) => (await send('get', '/api/rooms').query(query).expect(200)).body.rooms.map((r) => r.name);
+  assert.deepEqual(await names({ favorites: 'true' }), ['A-101']);
+  assert.deepEqual(await names({ favorites: 'true', building: 'Building B' }), []);
+});
