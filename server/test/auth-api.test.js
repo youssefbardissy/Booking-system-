@@ -189,3 +189,64 @@ test('me rejects a token with a changed signature while the original remains val
   const { body } = await me(token).expect(200);
   assert.equal(body.user.email, demoUser('admin').email);
 });
+
+// Exercise the real startup policy with isolated storage and a recording mail transport.
+const { createCampusApp } = require('../src/index');
+function campusFixture(t) {
+  const db = require('../src/db').openDb(':memory:');
+  t.after(() => db.close());
+  const mail = [];
+  let clock = 0;
+  const env = { JWT_SECRET: 'x'.repeat(40), ADMIN_EMAIL: 'admin1@nu.edu.eg',
+    ADMIN_PASSWORD: require('node:crypto').randomUUID(), NU_STUDENTS: 'verified@nu.edu.eg,another@nu.edu.eg' };
+  const start = () => require('supertest')(createCampusApp(db, env, async (email, code) => mail.push({ email, code }), () => clock));
+  const api = start();
+  const email = 'verified@nu.edu.eg';
+  const send = (target = email) => api.post('/api/auth/verification').send({ email: target });
+  const register = (code, target = email) => api.post('/api/auth/register').send({ ...account, email: target, code, role: 'admin' });
+  return { db, api, env, mail, start, send, register, advance: ms => { clock += ms; } };
+}
+
+test('NU access requires a listed student address and single-use proof of inbox ownership', async t => {
+  const { send, register, mail, api, db } = campusFixture(t);
+  for (const email of ['outside@example.org', 'verified@nu.edu.eg.example.org', 'admin1@nu.edu.eg', 'student@nu.edu.eg']) {
+    await send(email).expect(400);
+    await register('12345678', email).expect(400);
+  }
+  await send('unlisted@nu.edu.eg').expect(202);
+  assert.equal(mail.length, 0);
+  await register().expect(400);
+  await send(' Verified@NU.EDU.EG ').expect(202);
+  await send().expect(429);
+  assert.equal(mail[0].email, 'verified@nu.edu.eg');
+  await register(mail[0].code, 'another@nu.edu.eg').expect(400);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM users').get().n, 1);
+  const { body } = await register(mail[0].code).expect(201);
+  assert.equal(body.user.role, 'student');
+  await api.get('/api/auth/me').set('Authorization', 'Bearer ' + body.token).expect(200);
+  await register(mail[0].code).expect(400);
+});
+
+test('NU verification expires and stops accepting attempts after five failures', async t => {
+  const { send, register, advance, mail } = campusFixture(t);
+  await send().expect(202);
+  for (let i = 0; i < 5; i++) await register('00000000').expect(400);
+  await register(mail[0].code).expect(400);
+  advance(60000);
+  await send().expect(202);
+  advance(600000);
+  await register(mail[1].code).expect(400);
+});
+
+test('only the configured admin can sign in and rotating credentials revokes sessions', async t => {
+  const { api, env, start, db } = campusFixture(t);
+  const password = env.ADMIN_PASSWORD;
+  db.prepare("INSERT INTO users(name,email,password_hash,role) SELECT name,'admin@nu.edu.eg',password_hash,role FROM users WHERE role='admin'").run();
+  await api.post('/api/auth/login').send({ email: 'admin@nu.edu.eg', password }).expect(403);
+  const { body } = await api.post('/api/auth/login').send({ email: env.ADMIN_EMAIL, password }).expect(200);
+  assert.equal(body.user.role, 'admin');
+  env.ADMIN_PASSWORD = require('node:crypto').randomUUID();
+  await start().get('/api/auth/me').set('Authorization', 'Bearer ' + body.token).expect(401);
+  env.NU_STUDENTS = '';
+  assert.throws(start, /NU_STUDENTS/);
+});

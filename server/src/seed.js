@@ -18,6 +18,7 @@ const USERS = [
 ];
 
 function seed(db) {
+  if (!db.memory) throw new Error('Demo fixtures are restricted to isolated in-memory tests.');
   const hasUsers = db.prepare('SELECT COUNT(*) AS n FROM users').get().n > 0;
   if (hasUsers) return false;
 

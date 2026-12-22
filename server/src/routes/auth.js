@@ -9,7 +9,18 @@ module.exports = function authRoutes(db) {
 
   const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
+  router.post('/verification', (req, res) => {
+    if (!req.app.locals.campus) return res.sendStatus(503);
+    return req.app.locals.campus.request(req, res);
+  });
+
   router.post('/register', (req, res) => {
+    const campus = req.app.locals.campus;
+    if (campus) {
+      const created = campus.register(req, res);
+      if (res.headersSent) return;
+      return res.status(201).json({ token: signToken(created, campus.login(created)), user: publicUser(created) });
+    }
     const { name, email, password } = req.body || {};
     if (!name || !email || !password) {
       return res.status(400).json({ error: 'Name, email and password are required' });
@@ -38,7 +49,10 @@ module.exports = function authRoutes(db) {
     if (!user || !bcrypt.compareSync(password || '', user.password_hash)) {
       return res.status(401).json({ error: 'Wrong email or password' });
     }
-    res.json({ token: signToken(user), user: publicUser(user) });
+    const campus = req.app.locals.campus;
+    const version = campus?.login(user);
+    if (campus && !version) return res.status(403).json({ error: 'Verified NU access required.' });
+    res.json({ token: signToken(user, version), user: publicUser(user) });
   });
 
   router.get('/me', requireAuth, (req, res) => {
