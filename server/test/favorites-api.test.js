@@ -15,3 +15,8 @@ test('a new user has no favorite rooms', async (t) => {
   const { ids } = await setup(t);
   assert.deepEqual(await ids(), []);
 });
+
+test('favorites need a signed-in user', async (t) => {
+  const { api } = await setup(t);
+  await api.get('/api/favorites').expect(401);
+});
