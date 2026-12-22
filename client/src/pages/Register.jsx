@@ -35,8 +35,8 @@ export default function Register() {
 
   return (
     <div className="auth-card card">
-      <h1>Student registration</h1>
-      <p>Use your current Nile University student address ending in @nu.edu.eg.</p>
+      <h1>Create your NU account</h1>
+      <p>Use your Nile University email address ending in @nu.edu.eg.</p>
       <form onSubmit={submit} className="stack">
         <label>University email
           <input type="email" autoComplete="email" required value={email} readOnly={sent || busy}
@@ -47,7 +47,7 @@ export default function Register() {
           <label>Verification code<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{8}" required /></label>
           <label>Full name<input name="name" autoComplete="name" required /></label>
           <label>Password<input type="password" name="password" autoComplete="new-password" minLength={6} required /></label>
-          <p className="small muted">Verifying an existing student account? Use your original password.</p>
+          <p className="small muted">Verifying an existing NU account? Use your original password.</p>
         </>}
         {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" disabled={busy}>{busy ? 'Please wait…' : sent ? 'Verify and sign in' : 'Send verification code'}</button>

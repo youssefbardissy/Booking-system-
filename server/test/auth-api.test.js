@@ -198,7 +198,7 @@ function campusFixture(t) {
   const mail = [];
   let clock = 0;
   const env = { JWT_SECRET: 'x'.repeat(40), ADMIN_EMAIL: 'admin1@nu.edu.eg',
-    ADMIN_PASSWORD: require('node:crypto').randomUUID(), NU_STUDENTS: 'verified@nu.edu.eg,another@nu.edu.eg' };
+    ADMIN_PASSWORD: require('node:crypto').randomUUID() };
   const start = () => require('supertest')(createCampusApp(db, env, async (email, code) => mail.push({ email, code }), () => clock));
   const api = start();
   const email = 'verified@nu.edu.eg';
@@ -207,13 +207,12 @@ function campusFixture(t) {
   return { db, api, env, mail, start, send, register, advance: ms => { clock += ms; } };
 }
 
-test('NU access requires a listed student address and single-use proof of inbox ownership', async t => {
+test('NU access requires an exact campus domain and single-use proof of inbox ownership', async t => {
   const { send, register, mail, api, db } = campusFixture(t);
   for (const email of ['outside@example.org', 'verified@nu.edu.eg.example.org', 'admin1@nu.edu.eg', 'student@nu.edu.eg']) {
     await send(email).expect(400);
     await register('12345678', email).expect(400);
   }
-  await send('unlisted@nu.edu.eg').expect(202);
   assert.equal(mail.length, 0);
   await register().expect(400);
   await send(' Verified@NU.EDU.EG ').expect(202);
@@ -247,6 +246,15 @@ test('only the configured admin can sign in and rotating credentials revokes ses
   assert.equal(body.user.role, 'admin');
   env.ADMIN_PASSWORD = require('node:crypto').randomUUID();
   await start().get('/api/auth/me').set('Authorization', 'Bearer ' + body.token).expect(401);
-  env.NU_STUDENTS = '';
-  assert.throws(start, /NU_STUDENTS/);
+  env.ADMIN_EMAIL = 'other@nu.edu.eg';
+  assert.throws(start, /designated administrator/);
+});
+
+test('new staff inboxes receive their own codes and ordinary booking access without a roster', async t => {
+  const { send, register, mail } = campusFixture(t);
+  const email = 'faculty.member@nu.edu.eg';
+  await send(email).expect(202);
+  assert.equal(mail[0].email, email);
+  const { body } = await register(mail[0].code, email).expect(201);
+  assert.equal(body.user.role, 'student');
 });

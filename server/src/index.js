@@ -6,16 +6,14 @@ const { createApp } = require('./app');
 const address = value => typeof value === 'string' ? value.trim().toLowerCase() : '';
 const digest = value => createHash('sha256').update(value).digest('hex');
 const reserved = new Set(['admin', 'staff', 'student', 'admin1'].map(name => name + '@nu.edu.eg'));
-const valid = email => /^[a-z0-9_-]+(?:[.][a-z0-9_-]+)*@nu[.]edu[.]eg$/.test(email) && !reserved.has(email);
+const valid = email => email.length <= 74 && /^[a-z0-9_+%-]+(?:[.][a-z0-9_+%-]+)*@nu[.]edu[.]eg$/.test(email) && !reserved.has(email);
 
 function createCampusApp(db, env = process.env, deliver, now = Date.now) {
   const admin = address(env.ADMIN_EMAIL);
   const secret = env.ADMIN_PASSWORD || '';
-  const roster = new Set((env.NU_STUDENTS || '').split(',').map(address).filter(Boolean));
   if (admin !== 'admin1@nu.edu.eg' || secret.trim().length < 12 || Buffer.byteLength(secret) > 72 || !env.JWT_SECRET || env.JWT_SECRET.length < 32) {
     throw Error('Configure the designated administrator, a strong password and JWT_SECRET.');
   }
-  if (!roster.size || ![...roster].every(valid)) throw Error('Configure NU_STUDENTS with eligible NU student emails.');
   if (!deliver && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) throw Error('Configure the verification sender.');
   const send = deliver || (async (email, code) => {
     const response = await fetch('https://api.resend.com/emails', {
@@ -43,9 +41,9 @@ function createCampusApp(db, env = process.env, deliver, now = Date.now) {
 
   const version = db.prepare('SELECT version FROM campus_access WHERE user_id=?');
   const byId = db.prepare('SELECT * FROM users WHERE id=?');
-  const allowed = u => u && (u.role === 'admin' ? u.email === admin : u.role === 'student' && roster.has(u.email));
+  const allowed = u => u && (u.role === 'admin' ? u.email === admin : ['student', 'staff'].includes(u.role) && valid(u.email));
   const codes = new Map();
-  const requests = new Map();
+
   let windowStart = now(), count = 0;
   const app = createApp(db);
   app.locals.campus = {
@@ -56,36 +54,33 @@ function createCampusApp(db, env = process.env, deliver, now = Date.now) {
     login(user) { return allowed(user) && version.get(user.id)?.version; },
     async request(req, res) {
       const email = address(req.body?.email);
-      if (!valid(email)) return res.status(400).json({ error: 'Use your NU student email.' });
+      if (!valid(email)) return res.status(400).json({ error: 'Use your NU email.' });
       const time = now();
       if (time - windowStart >= 60000) { windowStart = time; count = 0; }
-      for (const [key, sent] of requests) if (time - sent >= 60000) requests.delete(key);
-      if (++count > 60 || requests.has(email)) {
+      for (const [key, entry] of codes) if (time - entry.sent >= 600000) codes.delete(key);
+      if (++count > 60 || time - (codes.get(email)?.sent ?? -Infinity) < 60000) {
         return res.status(429).json({ error: 'Wait one minute before requesting another code.' });
       }
-      requests.set(email, time);
-      if (roster.has(email)) {
-        const code = String(randomInt(10000000, 100000000));
-        const entry = { sent: time, attempts: 0, hash: digest(code), ready: false };
-        codes.set(email, entry);
-        try { await send(email, code); entry.ready = true; }
-        catch { return res.status(503).json({ error: 'Email delivery unavailable. Try again later.' }); }
-      }
+      const code = String(randomInt(10000000, 100000000));
+      const entry = { sent: time, attempts: 0, hash: digest(code), ready: false };
+      codes.set(email, entry);
+      try { await send(email, code); entry.ready = true; }
+      catch { return res.status(503).json({ error: 'Email delivery unavailable. Try again later.' }); }
       return res.sendStatus(202);
     },
     register(req, res) {
       const email = address(req.body?.email);
       const { name, password, code } = req.body || {};
       if (!valid(email) || typeof name !== 'string' || !name.trim() || typeof password !== 'string' || password.length < 6 || Buffer.byteLength(password) > 72) {
-        return res.status(400).json({ error: 'Check your name, NU student email and password.' });
+        return res.status(400).json({ error: 'Check your name, NU email and password.' });
       }
       const entry = codes.get(email);
-      if (!roster.has(email) || !entry?.ready || now() - entry.sent >= 600000 || typeof code !== 'string' || entry.attempts++ >= 5 || digest(code) !== entry.hash) {
+      if (!entry?.ready || now() - entry.sent >= 600000 || typeof code !== 'string' || entry.attempts++ >= 5 || digest(code) !== entry.hash) {
         return res.status(400).json({ error: 'Invalid or expired verification code.' });
       }
       entry.ready = false;
       const existing = find.get(email);
-      if (existing && (existing.role !== 'student' || version.get(existing.id) || !bcrypt.compareSync(password, existing.password_hash))) {
+      if (existing && (!['student', 'staff'].includes(existing.role) || version.get(existing.id) || !bcrypt.compareSync(password, existing.password_hash))) {
         return res.status(409).json({ error: 'Account already exists. Sign in or contact support.' });
       }
       return db.transaction(() => {
