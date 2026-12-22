@@ -45,3 +45,8 @@ test('unknown and disabled rooms cannot be reported', async (t) => {
   db.prepare('UPDATE rooms SET is_active = 0 WHERE id = ?').run(room.id);
   await student.post(report).expect(404);
 });
+
+test('reporting needs a signed-in user', async (t) => {
+  const { api, report } = await setup(t);
+  await api.post('/api/reports').send(report).expect(401);
+});
