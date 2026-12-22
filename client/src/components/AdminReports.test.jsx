@@ -14,4 +14,17 @@ describe('AdminReports', () => {
     expect(await screen.findByText('Projector is broken')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/reports?status=open');
   });
+  it('resolves a report and reloads the list', async () => {
+    api.mockImplementation((url, opts) => Promise.resolve(opts ? { report: { ...report, status: 'resolved' } } : { reports: api.mock.calls.length > 2 ? [] : [report] }));
+    render(<AdminReports />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark resolved' }));
+    expect(api).toHaveBeenCalledWith('/reports/4/resolve', { method: 'PATCH' });
+    expect(await screen.findByText('No reports to show.')).toBeInTheDocument();
+  });
+  it('switches the status filter', async () => {
+    api.mockResolvedValue({ reports: [] });
+    render(<AdminReports />);
+    fireEvent.change(await screen.findByLabelText('Show'), { target: { value: 'resolved' } });
+    await waitFor(() => expect(api).toHaveBeenLastCalledWith('/reports?status=resolved'));
+  });
 });
