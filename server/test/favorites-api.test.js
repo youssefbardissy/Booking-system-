@@ -1,0 +1,17 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createTestContext, loginAs, bearer, roomByName } = require('./helpers');
+
+async function setup(t) {
+  const { api, db } = createTestContext();
+  t.after(() => db.close());
+  const token = await loginAs(api, 'student');
+  const send = (method, path, as = token) => api[method](path).set('Authorization', bearer(as));
+  const ids = async (as) => (await send('get', '/api/favorites', as).expect(200)).body.roomIds;
+  return { api, db, send, ids };
+}
+
+test('a new user has no favorite rooms', async (t) => {
+  const { ids } = await setup(t);
+  assert.deepEqual(await ids(), []);
+});
