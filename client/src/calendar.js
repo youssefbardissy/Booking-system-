@@ -14,6 +14,7 @@ export function toICS(booking) {
     'PRODID:-//Nile Rooms//Booking//EN',
     'BEGIN:VEVENT',
     `UID:booking-${booking.id}@nile-rooms`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
     `DTSTART:${stamp(booking.start)}`,
     `DTEND:${stamp(booking.end)}`,
     `SUMMARY:${escape(booking.title)}`,
