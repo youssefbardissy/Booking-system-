@@ -59,3 +59,12 @@ test("users see only their own reports, newest first", async (t) => {
   const { body } = await student.get('/mine').expect(200);
   assert.deepEqual(body.reports.map((r) => r.category), ['cleanliness', 'equipment']);
 });
+
+test('the room count includes only open reports', async (t) => {
+  const { db, student, report, room } = await setup(t);
+  await student.post(report).expect(201);
+  await student.post(report).expect(201);
+  db.prepare("UPDATE room_reports SET status = 'resolved' WHERE id = 1").run();
+  const { body } = await student.get(`/room/${room.id}`).expect(200);
+  assert.equal(body.open, 1);
+});
