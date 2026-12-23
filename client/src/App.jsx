@@ -30,6 +30,7 @@ export default function App() {
           <nav>
             <NavLink to="/" end>Rooms</NavLink>
             <NavLink to="/bookings">My bookings</NavLink>
+            <NavLink to="/reports">My reports</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <span className="who">
               {user.name} <em>{user.role}</em>
