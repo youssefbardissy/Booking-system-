@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, fmtDate } from '../api';
 import '../components/reports.css';
 
 const LABELS = { equipment: 'Equipment', cleanliness: 'Cleanliness', furniture: 'Furniture', other: 'Other' };
@@ -33,6 +33,7 @@ export default function MyReports() {
               <div>
                 <strong>{r.roomName}</strong> <span className="muted small">{r.building} · {LABELS[r.category] || r.category}</span>
                 <p>{r.description}</p>
+                <p className="muted small">Reported {fmtDate(r.createdAt)}{r.resolvedAt && ' · resolved ' + fmtDate(r.resolvedAt)}</p>
               </div>
               <span className={'badge ' + r.status}>{r.status}</span>
             </li>
