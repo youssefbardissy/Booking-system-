@@ -21,3 +21,10 @@
 [data-theme='dark'] .spaces div,
 [data-theme='dark'] .admin-tools nav a { background: var(--card); }
 [data-theme='dark'] .card { box-shadow: none; }
+
+[data-theme='dark'] a,
+[data-theme='dark'] .stat b,
+[data-theme='dark'] .favorite { color: #8cc4f0; }
+[data-theme='dark'] .favorite.saved { color: var(--gold); }
+[data-theme='dark'] .btn.ghost { color: var(--text); border-color: #3a4d61; background: transparent; }
+[data-theme='dark'] .tag { background: #22344a; color: #b9d3ea; }
