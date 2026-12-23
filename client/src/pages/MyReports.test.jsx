@@ -17,4 +17,10 @@ describe('My reports', () => {
     expect(screen.getByText('open')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/reports/mine');
   });
+  it('explains when there are no reports', async () => {
+    api.mockResolvedValue({ reports: [] });
+    view();
+    expect(await screen.findByText('You have not reported any problems.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Browse rooms' })).toHaveAttribute('href', '/');
+  });
 });
