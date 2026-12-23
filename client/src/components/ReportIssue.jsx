@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import './reports.css';
 
@@ -40,7 +41,7 @@ export default function ReportIssue({ room }) {
     <section className="card report-card" aria-label="Report a problem">
       <h2>Report a problem</h2>
       {open > 0 && <p className="report-note" role="status">{open} open {open === 1 ? 'problem has' : 'problems have'} been reported for this room.</p>}
-      {sent ? <div className="stack"><p className="success" role="status">Thanks, the campus team will look at it.</p><button type="button" className="btn ghost small" onClick={() => setSent(false)}>Report another problem</button></div> : (
+      {sent ? <div className="stack"><p className="success" role="status">Thanks, the campus team will look at it. Follow it in <Link to="/reports">My reports</Link>.</p><button type="button" className="btn ghost small" onClick={() => setSent(false)}>Report another problem</button></div> : (
         <form onSubmit={submit}>
           <fieldset disabled={busy} className="stack">
             <label>Category<select value={form.category} onChange={set('category')}>{Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
