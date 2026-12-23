@@ -7,15 +7,21 @@ const LABELS = { equipment: 'Equipment', cleanliness: 'Cleanliness', furniture: 
 
 export default function MyReports() {
   const [reports, setReports] = useState(null);
+  const [error, setError] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    api('/reports/mine').then(d => { if (active) setReports(d.reports); });
+    api('/reports/mine')
+      .then(d => { if (active) { setReports(d.reports); setError(''); } })
+      .catch(e => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, []);
+  }, [attempt]);
 
   return <>
     <header className="page-intro"><h1>My reports</h1><p className="muted">Problems you reported and whether the campus team has fixed them.</p></header>
+    {error && <div className="row" role="alert"><p className="error">{error}</p><button className="btn ghost small" onClick={() => setAttempt(n => n + 1)}>Try again</button></div>}
+    {!reports && !error && <p className="muted" role="status">Loading your reports…</p>}
     {reports && reports.length === 0 && (
       <section className="card"><p className="muted">You have not reported any problems.</p><Link to="/">Browse rooms</Link></section>
     )}
