@@ -42,3 +42,4 @@
 [data-theme='dark'] .legend-free { background: #1c2b3b; }
 
 .topbar .theme-toggle { color: #fff; border-color: rgba(255,255,255,0.4); min-width: 2.4rem; }
+[data-theme='dark'] a.btn:not(.ghost) { color: #fff; }
