@@ -6,3 +6,4 @@
 .report-list li:first-child { border-top: 0; }
 .badge.open { background: #fff1d6; color: #8a5a00; }
 .badge.resolved { background: #e3f4ea; color: #1d6b3a; }
+.report-list li > .badge { align-self: flex-start; }
