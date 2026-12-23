@@ -17,6 +17,7 @@ A room booking system for Nile University. Students and staff find a free classr
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
 | My bookings | Upcoming and past bookings, cancel upcoming ones |
 | Room reports | Report a broken projector, dirty room or damaged furniture; admins see and resolve reports |
+| Dark mode | ☾ / ☀ button in the header; remembers the choice and follows the device setting by default |
 | Admin | Stats, pending requests, add/edit/disable rooms, cancel any booking |
 
 ## Tech stack
