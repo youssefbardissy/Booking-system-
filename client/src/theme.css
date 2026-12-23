@@ -40,3 +40,5 @@
 [data-theme='dark'] .badge.cancelled { background: #26313d; color: var(--muted); }
 [data-theme='dark'] .timeline { background: repeating-linear-gradient(90deg, #1c2b3b 0 calc(100% / 14 - 1px), #2f4256 calc(100% / 14 - 1px) calc(100% / 14)); }
 [data-theme='dark'] .legend-free { background: #1c2b3b; }
+
+.topbar .theme-toggle { color: #fff; border-color: rgba(255,255,255,0.4); min-width: 2.4rem; }
