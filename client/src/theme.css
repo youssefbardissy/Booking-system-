@@ -1,0 +1,13 @@
+/* Dark colours. The header and buttons keep the Nile Rooms navy. */
+[data-theme='dark'] {
+  --bg: #0f1a26;
+  --card: #172433;
+  --text: #e4ebf2;
+  --muted: #9fb0c2;
+  --line: #2b3b4d;
+  --green: #5fd08f;
+  --red: #ff8a7a;
+  --amber: #f0b45a;
+  color-scheme: dark;
+}
+[data-theme='dark'] body { background: var(--bg); color: var(--text); }
