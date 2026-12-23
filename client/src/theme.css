@@ -11,3 +11,13 @@
   color-scheme: dark;
 }
 [data-theme='dark'] body { background: var(--bg); color: var(--text); }
+
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea { background: #0f1a26; color: var(--text); border-color: #3a4d61; }
+[data-theme='dark'] .filters,
+[data-theme='dark'] .admin-room-form,
+[data-theme='dark'] th { background: #13202d; }
+[data-theme='dark'] .spaces div,
+[data-theme='dark'] .admin-tools nav a { background: var(--card); }
+[data-theme='dark'] .card { box-shadow: none; }
