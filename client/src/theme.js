@@ -9,3 +9,9 @@ export function initialTheme(storage = window.localStorage, prefersDark = window
   if (saved === 'light' || saved === 'dark') return saved;
   return prefersDark ? 'dark' : 'light';
 }
+
+/** Applies the theme to the page and remembers it. */
+export function applyTheme(theme, storage = window.localStorage) {
+  document.documentElement.dataset.theme = theme;
+  try { storage.setItem(KEY, theme); } catch { /* storage can be blocked */ }
+}
