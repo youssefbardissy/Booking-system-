@@ -17,6 +17,11 @@ describe('My reports', () => {
     expect(screen.getByText('open')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/reports/mine');
   });
+  it('shows the resolved date for fixed problems', async () => {
+    api.mockResolvedValue({ reports: [{ ...report, status: 'resolved', resolvedAt: '2026-12-23 09:00:00' }] });
+    view();
+    expect(await screen.findByText(/resolved Wed, Dec 23/)).toBeInTheDocument();
+  });
   it('shows the error and loads again on retry', async () => {
     api.mockRejectedValueOnce(Error('Network unavailable')).mockResolvedValue({ reports: [report] });
     view();
