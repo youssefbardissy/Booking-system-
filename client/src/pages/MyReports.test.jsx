@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import MyReports from './MyReports';
 import { api } from '../api';
@@ -16,6 +16,13 @@ describe('My reports', () => {
     expect(await screen.findByText('Projector is broken')).toBeInTheDocument();
     expect(screen.getByText('open')).toBeInTheDocument();
     expect(api).toHaveBeenCalledWith('/reports/mine');
+  });
+  it('shows the error and loads again on retry', async () => {
+    api.mockRejectedValueOnce(Error('Network unavailable')).mockResolvedValue({ reports: [report] });
+    view();
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network unavailable');
+    await act(() => screen.getByRole('button', { name: 'Try again' }).click());
+    expect(await screen.findByText('Projector is broken')).toBeInTheDocument();
   });
   it('explains when there are no reports', async () => {
     api.mockResolvedValue({ reports: [] });
