@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import '../components/reports.css';
 
@@ -15,7 +16,10 @@ export default function MyReports() {
 
   return <>
     <header className="page-intro"><h1>My reports</h1><p className="muted">Problems you reported and whether the campus team has fixed them.</p></header>
-    {reports && (
+    {reports && reports.length === 0 && (
+      <section className="card"><p className="muted">You have not reported any problems.</p><Link to="/">Browse rooms</Link></section>
+    )}
+    {reports && reports.length > 0 && (
       <section className="card">
         <ul className="report-list">
           {reports.map(r => (
