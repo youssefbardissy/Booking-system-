@@ -10,6 +10,7 @@ vi.mock('./pages/Register', () => ({ default: () => <div>Register Page</div> }))
 vi.mock('./pages/Rooms', () => ({ default: () => <div>Rooms Page</div> }));
 vi.mock('./pages/RoomDetail', () => ({ default: () => <div>Room Detail</div> }));
 vi.mock('./pages/MyBookings', () => ({ default: () => <div>My Bookings</div> }));
+vi.mock('./pages/MyReports', () => ({ default: () => <div>My Reports Page</div> }));
 vi.mock('./pages/Admin', () => ({ default: () => <div>Admin Page</div> }));
 
 describe('App routing and auth guard', () => {
@@ -64,6 +65,20 @@ describe('campus entry', () => {
   it.each(['/rooms/1', '/admin'])('keeps %s private', (path) => {
     useAuth.mockReturnValue({ user: null, loading: false });
     render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+    expect(screen.getByText('Login Page')).toBeInTheDocument();
+  });
+});
+
+describe('My reports route', () => {
+  it('opens My reports for a signed-in user', () => {
+    useAuth.mockReturnValue({ user: { name: 'Student Demo', role: 'student' }, loading: false, signOut: vi.fn() });
+    render(<MemoryRouter initialEntries={['/reports']}><App /></MemoryRouter>);
+    expect(screen.getByText('My Reports Page')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'My reports' })).toHaveAttribute('href', '/reports');
+  });
+  it('sends guests to sign in', () => {
+    useAuth.mockReturnValue({ user: null, loading: false, signOut: vi.fn() });
+    render(<MemoryRouter initialEntries={['/reports']}><App /></MemoryRouter>);
     expect(screen.getByText('Login Page')).toBeInTheDocument();
   });
 });
