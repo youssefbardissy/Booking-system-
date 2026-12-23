@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render as renderPlain, screen, fireEvent, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ReportIssue from './ReportIssue';
 import { api } from '../api';
 
 vi.mock('../api', () => ({ api: vi.fn() }));
 const room = { id: 3, name: 'A-101' };
+const render = ui => renderPlain(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe('ReportIssue', () => {
   beforeEach(() => vi.resetAllMocks());
