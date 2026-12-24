@@ -16,6 +16,7 @@ A room booking system for Nile University. Students and staff find a free classr
 | Calendar | **Add to calendar** on an upcoming booking downloads an `.ics` file for Google Calendar, Outlook or Apple Calendar |
 | Approval | Hall bookings start as `pending` until an admin approves or rejects; other rooms are confirmed instantly |
 | My bookings | Upcoming and past bookings, cancel upcoming ones |
+| My reports | Students follow the problems they reported and see when they are resolved |
 | Room reports | Report a broken projector, dirty room or damaged furniture; admins see and resolve reports |
 | Admin | Stats, pending requests, add/edit/disable rooms, cancel any booking |
 

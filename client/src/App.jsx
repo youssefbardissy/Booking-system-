@@ -5,6 +5,7 @@ import Register from './pages/Register';
 import Rooms from './pages/Rooms';
 import RoomDetail from './pages/RoomDetail';
 import MyBookings from './pages/MyBookings';
+import MyReports from './pages/MyReports';
 import Admin from './pages/Admin';
 
 function Protected({ children, admin }) {
@@ -29,6 +30,7 @@ export default function App() {
           <nav>
             <NavLink to="/" end>Rooms</NavLink>
             <NavLink to="/bookings">My bookings</NavLink>
+            <NavLink to="/reports">My reports</NavLink>
             {user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <span className="who">
               {user.name} <em>{user.role}</em>
@@ -46,6 +48,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/rooms/:id" element={<Protected><RoomDetail /></Protected>} />
           <Route path="/bookings" element={<Protected><MyBookings /></Protected>} />
+          <Route path="/reports" element={<Protected><MyReports /></Protected>} />
           <Route path="/admin" element={<Protected admin><Admin /></Protected>} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
