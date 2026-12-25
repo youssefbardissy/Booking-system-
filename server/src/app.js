@@ -10,6 +10,10 @@ const favoriteRoutes = require('./routes/favorites');
 
 function createApp(db) {
   const app = express();
+  app.use((req, res, next) => {
+    if (!db.memory && !app.locals.campus) return res.sendStatus(503);
+    next();
+  });
   app.use(cors());
   app.use(express.json());
 

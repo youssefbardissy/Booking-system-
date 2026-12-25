@@ -2,24 +2,16 @@ const jwt = require('jsonwebtoken');
 
 const DEV_SECRET = 'dev-only-secret-change-me';
 
-/**
- * Picks the signing secret. In production a real JWT_SECRET is required:
- * with the public dev value, anyone who reads the repo could forge an admin token.
- */
 function resolveSecret(env = process.env) {
   if (env.JWT_SECRET) return env.JWT_SECRET;
-  if (env.NODE_ENV === 'production') {
-    throw new Error('JWT_SECRET must be set when NODE_ENV=production');
-  }
+  if (env.NODE_ENV === 'production') throw new Error('JWT_SECRET must be set when NODE_ENV=production');
   return DEV_SECRET;
 }
 
 const JWT_SECRET = resolveSecret();
 
-function signToken(user) {
-  return jwt.sign({ id: user.id, role: user.role, name: user.name }, JWT_SECRET, {
-    expiresIn: '8h',
-  });
+function signToken(user, version) {
+  return jwt.sign({ id: user.id, role: user.role, name: user.name, version }, JWT_SECRET, { expiresIn: '8h' });
 }
 
 function requireAuth(req, res, next) {
@@ -28,10 +20,12 @@ function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ error: 'Not signed in' });
   try {
     req.user = jwt.verify(token, JWT_SECRET);
-    next();
+    const campus = req.app.locals.campus;
+    if (campus && !campus.session(req.user)) return res.status(401).json({ error: 'Please sign in again' });
   } catch {
-    res.status(401).json({ error: 'Session expired, please sign in again' });
+    return res.status(401).json({ error: 'Session expired, please sign in again' });
   }
+  next();
 }
 
 function requireRole(...roles) {
