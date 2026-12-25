@@ -1,5 +1,6 @@
 ﻿import { Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth';
+import ThemeToggle from './components/ThemeToggle';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Rooms from './pages/Rooms';
@@ -25,6 +26,7 @@ export default function App() {
         <div className="brand">
           <span className="logo">NR</span> Nile Rooms
           {!user && <NavLink className="btn ghost small" to="/admin/login">Admin Login</NavLink>}
+          <ThemeToggle />
         </div>
         {user && (
           <nav>

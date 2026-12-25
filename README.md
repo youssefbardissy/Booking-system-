@@ -18,6 +18,7 @@ A room booking system for Nile University. Students and staff find a free classr
 | My bookings | Upcoming and past bookings, cancel upcoming ones |
 | My reports | Students follow the problems they reported and see when they are resolved |
 | Room reports | Report a broken projector, dirty room or damaged furniture; admins see and resolve reports |
+| Dark mode | ☾ / ☀ button in the header; remembers the choice and follows the device setting by default |
 | Admin | Stats, pending requests, add/edit/disable rooms, cancel any booking |
 
 ## Tech stack

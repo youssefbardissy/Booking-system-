@@ -1,0 +1,45 @@
+/* Dark colours. The header and buttons keep the Nile Rooms navy. */
+[data-theme='dark'] {
+  --bg: #0f1a26;
+  --card: #172433;
+  --text: #e4ebf2;
+  --muted: #9fb0c2;
+  --line: #2b3b4d;
+  --green: #5fd08f;
+  --red: #ff8a7a;
+  --amber: #f0b45a;
+  color-scheme: dark;
+}
+[data-theme='dark'] body { background: var(--bg); color: var(--text); }
+
+[data-theme='dark'] input,
+[data-theme='dark'] select,
+[data-theme='dark'] textarea { background: #0f1a26; color: var(--text); border-color: #3a4d61; }
+[data-theme='dark'] .filters,
+[data-theme='dark'] .admin-room-form,
+[data-theme='dark'] th { background: #13202d; }
+[data-theme='dark'] .spaces div,
+[data-theme='dark'] .admin-tools nav a { background: var(--card); }
+[data-theme='dark'] .card { box-shadow: none; }
+
+[data-theme='dark'] a,
+[data-theme='dark'] .stat b,
+[data-theme='dark'] .favorite { color: #8cc4f0; }
+[data-theme='dark'] .favorite.saved { color: var(--gold); }
+[data-theme='dark'] .btn.ghost { color: var(--text); border-color: #3a4d61; background: transparent; }
+[data-theme='dark'] .tag { background: #22344a; color: #b9d3ea; }
+
+[data-theme='dark'] .badge.approved,
+[data-theme='dark'] .badge.resolved,
+[data-theme='dark'] .success { background: #133626; color: var(--green); }
+[data-theme='dark'] .badge.pending,
+[data-theme='dark'] .badge.open,
+[data-theme='dark'] .report-note { background: #3a2a10; color: var(--amber); }
+[data-theme='dark'] .badge.rejected,
+[data-theme='dark'] .error { background: #3d1a17; color: var(--red); }
+[data-theme='dark'] .badge.cancelled { background: #26313d; color: var(--muted); }
+[data-theme='dark'] .timeline { background: repeating-linear-gradient(90deg, #1c2b3b 0 calc(100% / 14 - 1px), #2f4256 calc(100% / 14 - 1px) calc(100% / 14)); }
+[data-theme='dark'] .legend-free { background: #1c2b3b; }
+
+.topbar .theme-toggle { color: #fff; border-color: rgba(255,255,255,0.4); min-width: 2.4rem; }
+[data-theme='dark'] a.btn:not(.ghost) { color: #fff; }
